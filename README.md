@@ -257,7 +257,41 @@ A área administrativa usa uma conta própria, definida pelas variáveis `ADMIN_
 - **Localmente:** na pasta `api`, execute `npm run admin:setup`. A senha é gerada e salva em `api/.env` (nunca envie esse arquivo ao GitHub). Para gerar outra, use `npm run admin:setup -- --rotate`.
 - **No Render:** defina `ADMIN_PASSWORD` em **Environment**. O `render.yaml` já define `ADMIN_EMAIL`.
 
+A mesma conta também pode entrar pelo Google ou Outlook, desde que o provedor confirme que o e-mail (`ADMIN_EMAIL`) pertence a quem está entrando: a permissão de administrador é mantida. Pelo Facebook não é possível (ele não garante e-mail verificado).
+
 Ao entrar com essa conta pela tela de login, o painel abre automaticamente. Ele mostra, para o período escolhido: usuários cadastrados e ativos, acessos, emoção mais usada, médias de sono e energia, gráficos de humor, cadastros por mês e atividade diária. A lista de usuários traz data de cadastro, último acesso, número de acessos e registros e a emoção mais usada de cada pessoa, com opções para desativar ou excluir contas. O relatório pode ser exportado em CSV.
+
+### Criar conta com e-mail e senha (código por e-mail)
+
+Ao clicar em **Criar minha conta**, o DailyMind envia um código de 6 dígitos para o e-mail informado; a conta só é criada (e a pessoa entra) depois do código correto. O código vale 10 minutos, aceita até 5 tentativas e pode ser reenviado após 30 segundos. Se o e-mail já existir, o Mimo avisa que ele já está registrado.
+
+O envio usa SMTP (`SMTP_HOST` e demais variáveis em `api/.env.example`). Sem SMTP configurado, fora de produção o código aparece no terminal do servidor.
+
+### Identificação como pessoa autista
+
+No cadastro (e na conclusão do cadastro por rede social) há a pergunta voluntária "Você se identifica como pessoa autista?" (Sim / Não / Prefiro não informar). Com "Sim", a pessoa pode exibir o símbolo do infinito da neurodiversidade na foto de perfil (ativado por padrão). Tudo pode ser alterado depois no perfil. É um dado pessoal sensível: fica só na conta da pessoa e não aparece na área administrativa.
+
+### Login com Google, Outlook e Facebook
+
+As telas de Login e Criar Conta têm botões para Google, Outlook e Facebook (OAuth 2.0; OpenID Connect com `state`, `nonce` e PKCE quando o provedor oferece). A conta é reconhecida pelo e-mail na tabela `usuarios`:
+
+- e-mail já cadastrado → entra na conta existente, sem duplicar e sem alterá-la (na tela **Criar Conta**, o cadastro é bloqueado e o Mimo avisa que o e-mail já está registrado);
+- primeiro acesso → cria a conta e mostra a tela de conclusão (nome de usuário, idade, ocupação e identificação) antes de liberar o sistema; nos acessos seguintes ela não aparece;
+- só são aceitos e-mails verificados pelo provedor (no Outlook: contas pessoais ou corporativas com domínio verificado). Como o Facebook não garante e-mail verificado, ele só entra em contas que ele mesmo criou.
+
+Na área administrativa, cada conta criada por rede social mostra um pequeno ícone da plataforma ao lado do nome.
+
+Para ativar, cadastre o aplicativo em cada provedor e preencha as variáveis em `api/.env` (passo a passo em `api/.env.example`). Sem elas, os botões aparecem, mas avisam que aquele acesso ainda não foi ativado. O login com Apple não é oferecido (exige o Apple Developer Program, que é pago).
+
+### Área de testes
+
+Na pasta `api`, execute `npm run testes` (ou abra `iniciar-area-de-testes.bat`) e acesse [http://127.0.0.1:3001/testes](http://127.0.0.1:3001/testes). Esse modo:
+
+- usa um banco separado (`api/db/dailymind-testes.db`), recriado do zero a cada início — o banco real nunca é aberto;
+- substitui Google, Outlook e Facebook por um simulador local, que passa pelas mesmas validações do login real, e guarda os códigos de e-mail numa caixa de saída local;
+- executa e mostra o resultado de cada teste: conta tradicional com código, e-mail repetido, código incorreto, identificação e símbolo, primeiro e segundo acesso por cada rede social, proteções do login social, ícones e funções da área administrativa, acesso de administrador por vários métodos, idiomas e layout — no tema e tamanho de tela escolhidos.
+
+O modo de testes nunca é ativado com `NODE_ENV=production`. Os testes automatizados da API (`npm test`) também cobrem o login social.
 
 ---
 

@@ -14,7 +14,7 @@ app.set('trust proxy', 1)
 app.use(helmet({
   contentSecurityPolicy: false
 }))
-app.use(cors({
+const corsDoApp = cors({
   origin: (origem, callback) => {
     if (!origem) return callback(null, true)
 
@@ -30,7 +30,8 @@ app.use(cors({
     callback(permitida ? null : new Error('Origem não permitida pelo CORS'), permitida)
   },
   credentials: true
-}))
+})
+app.use(corsDoApp)
 app.use(express.json({ limit: '12mb' }))
 
 // Servir arquivos estáticos do frontend
@@ -40,6 +41,13 @@ app.use(express.static(caminhoFrontend))
 // Rotas da API
 // Rota de health check
 app.get('/api/health', (_, res) => res.json({ sucesso: true, mensagem: 'DailyMind API funcionando!' }))
+// Login social (Google e Outlook): rotas públicas, montadas antes das que exigem sessão.
+app.use('/api/auth', require('./seguranca/loginSocial').rotas)
+// Área de testes: existe apenas no modo de testes, que usa um banco separado.
+if (configuracao.modoTeste) {
+  app.use('/api/testes', require('./testes/rotasTeste'))
+  app.use('/testes', express.static(path.resolve(__dirname, '../testes/area')))
+}
 app.use('/api/admin', rotasAdmin)
 app.use('/api', rotasDailyMind)
 

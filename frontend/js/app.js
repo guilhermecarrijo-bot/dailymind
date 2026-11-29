@@ -324,6 +324,148 @@ Object.keys(traducoesComplementares).forEach(idioma => {
   Object.assign(traducoes[idioma], traducoesComplementares[idioma], traducoesAdmin[idioma])
 })
 
+// Textos da tela de ajuste da foto de perfil e do banner.
+const traducoesAjusteImagem = {
+  'pt-BR': {
+    ajustarFotoTitulo: 'Ajustar foto de perfil',
+    ajustarBannerTitulo: 'Ajustar banner',
+    ajustarImagemDescricao: 'Arraste para posicionar e use o zoom para enquadrar.',
+    areaAjusteImagem: 'Pré-visualização do recorte. Arraste ou use as setas do teclado para mover a imagem.',
+    areaVisivel: 'Área visível',
+    areaCortada: 'Área cortada',
+    zoom: 'Zoom',
+    aproximar: 'Aproximar',
+    afastar: 'Afastar',
+    girar: 'Girar'
+  },
+  en: {
+    ajustarFotoTitulo: 'Adjust profile photo',
+    ajustarBannerTitulo: 'Adjust banner',
+    ajustarImagemDescricao: 'Drag to reposition and use zoom to frame it.',
+    areaAjusteImagem: 'Crop preview. Drag or use the arrow keys to move the image.',
+    areaVisivel: 'Visible area',
+    areaCortada: 'Cropped area',
+    zoom: 'Zoom',
+    aproximar: 'Zoom in',
+    afastar: 'Zoom out',
+    girar: 'Rotate'
+  },
+  es: {
+    ajustarFotoTitulo: 'Ajustar foto de perfil',
+    ajustarBannerTitulo: 'Ajustar banner',
+    ajustarImagemDescricao: 'Arrastra para posicionar y usa el zoom para encuadrar.',
+    areaAjusteImagem: 'Vista previa del recorte. Arrastra o usa las flechas del teclado para mover la imagen.',
+    areaVisivel: 'Área visible',
+    areaCortada: 'Área recortada',
+    zoom: 'Zoom',
+    aproximar: 'Acercar',
+    afastar: 'Alejar',
+    girar: 'Girar'
+  }
+}
+
+Object.keys(traducoesAjusteImagem).forEach(idioma => {
+  Object.assign(traducoes[idioma], traducoesAjusteImagem[idioma])
+})
+
+// Textos do acesso: redes sociais, código por e-mail, identificação e conclusão do cadastro.
+const traducoesAcessoIdentidade = {
+  'pt-BR': {
+    ouContinueCom: 'ou continue com',
+    identificacaoTitulo: 'Identificação',
+    identidadePergunta: 'Você se identifica como pessoa autista?',
+    identidadeSim: 'Sim',
+    identidadeNao: 'Não',
+    identidadeNaoInformar: 'Prefiro não informar',
+    exibirCordao: 'Exibir o símbolo do cordão do autismo na minha foto de perfil',
+    declaracaoVoluntaria: 'Esta é uma declaração pessoal e voluntária. Pedimos que seja usada com honestidade.',
+    simboloAutismo: 'Símbolo do infinito da neurodiversidade',
+    codigoTitulo: 'Confirme seu e-mail',
+    codigoInstrucao: 'Digite o código que enviamos para seu e-mail',
+    codigoRotulo: 'Código de 6 dígitos',
+    reenviarCodigo: 'Reenviar código',
+    reenviarEm: 'Reenviar em {n} s',
+    codigoIncorreto: 'Código incorreto. Confira e tente novamente.',
+    codigoExpirado: 'Este código expirou. Peça um novo código.',
+    codigoReenviado: 'Enviamos um novo código.',
+    codigoAguarde: 'Aguarde alguns segundos para pedir um novo código.',
+    codigoFalhaEnvio: 'Não foi possível enviar o código agora. Tente novamente em instantes.',
+    emailJaRegistrado: 'Este e-mail já está registrado',
+    concluirTitulo: 'Falta pouco!',
+    concluirDescricao: 'Confira seus dados para terminar de criar sua conta.',
+    nomeUsuario: 'Nome de usuário',
+    salvarContinuar: 'Salvar e continuar',
+    contaCriadaCom: 'Conta criada com {provedor}',
+    identidadeInvalida: 'Identificação inválida.',
+    muitasTentativas: 'Muitas tentativas em pouco tempo. Tente novamente mais tarde.',
+    provedorIndisponivel: 'O acesso com {provedor} ainda não foi ativado neste servidor. Use e-mail e senha por enquanto.'
+  },
+  en: {
+    ouContinueCom: 'or continue with',
+    identificacaoTitulo: 'Identity',
+    identidadePergunta: 'Do you identify as an autistic person?',
+    identidadeSim: 'Yes',
+    identidadeNao: 'No',
+    identidadeNaoInformar: 'Prefer not to say',
+    exibirCordao: 'Show the autism lanyard symbol on my profile photo',
+    declaracaoVoluntaria: 'This is a personal and voluntary statement. We ask that it be used honestly.',
+    simboloAutismo: 'Neurodiversity infinity symbol',
+    codigoTitulo: 'Confirm your email',
+    codigoInstrucao: 'Enter the code we sent to your email',
+    codigoRotulo: '6-digit code',
+    reenviarCodigo: 'Resend code',
+    reenviarEm: 'Resend in {n} s',
+    codigoIncorreto: 'Incorrect code. Check it and try again.',
+    codigoExpirado: 'This code has expired. Request a new one.',
+    codigoReenviado: 'We sent you a new code.',
+    codigoAguarde: 'Wait a few seconds before requesting a new code.',
+    codigoFalhaEnvio: 'The code could not be sent right now. Please try again shortly.',
+    emailJaRegistrado: 'This email is already registered',
+    concluirTitulo: 'Almost there!',
+    concluirDescricao: 'Check your details to finish creating your account.',
+    nomeUsuario: 'Username',
+    salvarContinuar: 'Save and continue',
+    contaCriadaCom: 'Account created with {provedor}',
+    identidadeInvalida: 'Invalid identity option.',
+    muitasTentativas: 'Too many attempts in a short time. Please try again later.',
+    provedorIndisponivel: 'Sign-in with {provedor} has not been enabled on this server yet. Please use email and password for now.'
+  },
+  es: {
+    ouContinueCom: 'o continúa con',
+    identificacaoTitulo: 'Identificación',
+    identidadePergunta: '¿Te identificas como persona autista?',
+    identidadeSim: 'Sí',
+    identidadeNao: 'No',
+    identidadeNaoInformar: 'Prefiero no decirlo',
+    exibirCordao: 'Mostrar el símbolo del cordón del autismo en mi foto de perfil',
+    declaracaoVoluntaria: 'Esta es una declaración personal y voluntaria. Te pedimos que la uses con honestidad.',
+    simboloAutismo: 'Símbolo del infinito de la neurodiversidad',
+    codigoTitulo: 'Confirma tu correo electrónico',
+    codigoInstrucao: 'Escribe el código que enviamos a tu correo electrónico',
+    codigoRotulo: 'Código de 6 dígitos',
+    reenviarCodigo: 'Reenviar código',
+    reenviarEm: 'Reenviar en {n} s',
+    codigoIncorreto: 'Código incorrecto. Revísalo e inténtalo de nuevo.',
+    codigoExpirado: 'Este código ha caducado. Pide uno nuevo.',
+    codigoReenviado: 'Te enviamos un código nuevo.',
+    codigoAguarde: 'Espera unos segundos antes de pedir un código nuevo.',
+    codigoFalhaEnvio: 'No se pudo enviar el código ahora. Inténtalo de nuevo en unos instantes.',
+    emailJaRegistrado: 'Este correo electrónico ya está registrado',
+    concluirTitulo: '¡Ya casi!',
+    concluirDescricao: 'Revisa tus datos para terminar de crear tu cuenta.',
+    nomeUsuario: 'Nombre de usuario',
+    salvarContinuar: 'Guardar y continuar',
+    contaCriadaCom: 'Cuenta creada con {provedor}',
+    identidadeInvalida: 'Identificación no válida.',
+    muitasTentativas: 'Demasiados intentos en poco tiempo. Inténtalo de nuevo más tarde.',
+    provedorIndisponivel: 'El acceso con {provedor} aún no se ha activado en este servidor. Por ahora, usa correo y contraseña.'
+  }
+}
+
+Object.keys(traducoesAcessoIdentidade).forEach(idioma => {
+  Object.assign(traducoes[idioma], traducoesAcessoIdentidade[idioma])
+})
+
 const traducoesHumor = {
   'pt-BR': {
     '😊': { nome: 'Feliz', descricao: 'Tem algo bom brilhando por aí. Aproveite no seu ritmo.' }, '😔': { nome: 'Triste', descricao: 'Tudo bem desacelerar e acolher o que você está sentindo.' }, '😰': { nome: 'Ansioso', descricao: 'Vamos por partes. Um respiro pequeno também é progresso.' }, '😫': { nome: 'Cansado', descricao: 'Seu corpo está pedindo cuidado. Faça o próximo passo possível.' }, '😤': { nome: 'Irritado', descricao: 'Você pode dar espaço para esse sentimento sem se cobrar.' }, '😐': { nome: 'Neutro', descricao: 'Um momento estável também merece ser percebido.' }
@@ -532,6 +674,13 @@ const mensagensApi = {
   'Tarefa reaberida!': 'tarefaReaberta',
   'Tarefa atualizada com sucesso!': 'tarefaAtualizada',
   'Tarefa removida com sucesso!': 'tarefaRemovida',
+  'Código incorreto.': 'codigoIncorreto',
+  'Código expirado. Peça um novo código.': 'codigoExpirado',
+  'Enviamos um novo código.': 'codigoReenviado',
+  'Aguarde alguns segundos para pedir um novo código.': 'codigoAguarde',
+  'Não foi possível enviar o código agora. Tente novamente em instantes.': 'codigoFalhaEnvio',
+  'Identificação inválida.': 'identidadeInvalida',
+  'Muitas tentativas em pouco tempo. Tente novamente mais tarde.': 'muitasTentativas',
   'Registro salvo neste dispositivo. Enviaremos quando houver conexão.': 'offlinePendente',
   'Saved on this device. We will send it when you are back online.': 'offlinePendente',
   'Guardado en este dispositivo. Lo enviaremos cuando haya conexión.': 'offlinePendente'
@@ -556,12 +705,12 @@ function traduzirSugestao(sugestao) {
 
 // ==================== UTILITÁRIOS ====================
 
-function exibirToast(mensagem, tipo = 'sucesso') {
+function exibirToast(mensagem, tipo = 'sucesso', duracaoMs = 3000) {
   const toast = document.getElementById('toast')
   toast.textContent = mensagem
   toast.className = `dm-toast ${tipo === 'sucesso' ? 'dm-toast-sucesso' : 'dm-toast-erro'}`
   toast.classList.remove('hidden')
-  setTimeout(() => toast.classList.add('hidden'), 3000)
+  setTimeout(() => toast.classList.add('hidden'), duracaoMs)
 }
 
 function escaparHtml(valor) {
@@ -644,20 +793,309 @@ document.getElementById('form-cadastro').querySelector('form').addEventListener(
   const idade = document.getElementById('cadastro-idade').value
   const ocupacao = document.getElementById('cadastro-ocupacao').value.trim()
 
-  const dados = { nome, email, senha }
+  const dados = { nome, email, senha, ...lerIdentificacaoForm('cadastro'), idioma: configuracoes.idioma }
   if (idade) dados.idade = parseInt(idade)
   if (ocupacao) dados.ocupacao = ocupacao
 
+  const botao = document.getElementById('btn-cadastro')
+  botao.disabled = true
   const resultado = await api('POST', '/usuarios/cadastro', dados)
+  botao.disabled = false
+
+  if (resultado.sucesso && resultado.pendente) {
+    // A conta só é criada depois do código enviado por e-mail.
+    cadastroPendente = { dados, verificacao: resultado.verificacao }
+    abrirModalCodigo(resultado)
+  } else if (resultado.status === 409) {
+    // O servidor confirmou que o e-mail já existe: nada foi criado nem alterado.
+    mostrarAvisoEmailCadastrado(email)
+  } else {
+    exibirToast(resultado.mensagem, 'erro')
+  }
+})
+
+// ==================== CÓDIGO DE VERIFICAÇÃO POR E-MAIL ====================
+
+let cadastroPendente = null
+let temporizadorReenvio = null
+
+function mostrarErroCodigo(chave) {
+  document.getElementById('codigo-erro').textContent = chave ? t(chave) : ''
+  document.getElementById('campo-codigo').setAttribute('aria-invalid', chave ? 'true' : 'false')
+}
+
+function pararContagemReenvio() {
+  if (temporizadorReenvio) clearInterval(temporizadorReenvio)
+  temporizadorReenvio = null
+}
+
+// O botão "Reenviar código" fica disponível depois de alguns segundos.
+function iniciarContagemReenvio(segundos = 30) {
+  pararContagemReenvio()
+  const botao = document.getElementById('btn-reenviar-codigo')
+  let restante = Math.max(0, Math.ceil(Number(segundos) || 0))
+  const desenhar = () => {
+    botao.disabled = restante > 0
+    botao.textContent = restante > 0 ? tf('reenviarEm', { n: restante }) : t('reenviarCodigo')
+  }
+  desenhar()
+  if (!restante) return
+  temporizadorReenvio = setInterval(() => {
+    restante -= 1
+    desenhar()
+    if (restante <= 0) pararContagemReenvio()
+  }, 1000)
+}
+
+function abrirModalCodigo(resposta) {
+  document.getElementById('codigo-email').textContent = resposta.email || cadastroPendente?.dados.email || ''
+  document.getElementById('campo-codigo').value = ''
+  mostrarErroCodigo('')
+  iniciarContagemReenvio(resposta.reenviarEmSegundos)
+  document.getElementById('modal-codigo').classList.remove('hidden')
+}
+
+function fecharModalCodigo() {
+  pararContagemReenvio()
+  document.getElementById('modal-codigo').classList.add('hidden')
+}
+
+document.getElementById('campo-codigo').addEventListener('input', (evento) => {
+  const somenteDigitos = evento.target.value.replace(/\D/g, '').slice(0, 6)
+  if (evento.target.value !== somenteDigitos) evento.target.value = somenteDigitos
+  if (document.getElementById('codigo-erro').textContent) mostrarErroCodigo('')
+})
+
+document.getElementById('form-codigo').addEventListener('submit', async (evento) => {
+  evento.preventDefault()
+  if (!cadastroPendente) return
+  const campo = document.getElementById('campo-codigo')
+  const codigo = campo.value.trim()
+  if (!/^\d{6}$/.test(codigo)) {
+    mostrarErroCodigo('codigoIncorreto')
+    campo.focus()
+    return
+  }
+  const botao = document.getElementById('btn-confirmar-codigo')
+  botao.disabled = true
+  const resultado = await api('POST', '/usuarios/cadastro/confirmar', { verificacao: cadastroPendente.verificacao, codigo })
+  botao.disabled = false
 
   if (resultado.sucesso) {
+    fecharModalCodigo()
+    cadastroPendente = null
+    document.getElementById('form-cadastro').querySelector('form').reset()
+    preencherIdentificacao('cadastro', null)
     sessaoPerfil += 1
     usuarioAtual = resultado.usuario
     exibirToast(t('contaCriada'))
     entrarApp()
+  } else if (resultado.status === 409) {
+    fecharModalCodigo()
+    mostrarAvisoEmailCadastrado(cadastroPendente.dados.email)
   } else {
-    exibirToast(resultado.mensagem, 'erro')
+    mostrarErroCodigo(resultado.status === 410 ? 'codigoExpirado' : 'codigoIncorreto')
+    campo.select()
   }
+})
+
+document.getElementById('btn-reenviar-codigo').addEventListener('click', async () => {
+  if (!cadastroPendente) return
+  const botao = document.getElementById('btn-reenviar-codigo')
+  botao.disabled = true
+  let resultado = await api('POST', '/usuarios/cadastro/reenviar', { verificacao: cadastroPendente.verificacao })
+  if (resultado.status === 410) {
+    // O código anterior expirou: começa um novo envio com os mesmos dados.
+    resultado = await api('POST', '/usuarios/cadastro', cadastroPendente.dados)
+    if (resultado.sucesso && resultado.verificacao) cadastroPendente.verificacao = resultado.verificacao
+  }
+  if (resultado.sucesso) {
+    document.getElementById('campo-codigo').value = ''
+    mostrarErroCodigo('')
+    exibirToast(t('codigoReenviado'))
+    iniciarContagemReenvio(resultado.reenviarEmSegundos)
+  } else if (resultado.status === 409) {
+    fecharModalCodigo()
+    mostrarAvisoEmailCadastrado(cadastroPendente.dados.email)
+  } else if (resultado.status === 429 && resultado.aguardarSegundos) {
+    iniciarContagemReenvio(resultado.aguardarSegundos)
+  } else {
+    exibirToast(resultado.mensagem || t('codigoFalhaEnvio'), 'erro')
+    iniciarContagemReenvio(0)
+  }
+})
+
+// ==================== IDENTIFICAÇÃO (PESSOA AUTISTA) ====================
+// Mesmo componente no cadastro, na conclusão do cadastro social e no perfil.
+
+const PREFIXOS_IDENTIFICACAO = ['cadastro', 'conclusao', 'perfil']
+
+function lerIdentificacaoForm(prefixo) {
+  const escolhida = document.querySelector(`input[name="${prefixo}-identidade"]:checked`)?.value || 'nao_informar'
+  return {
+    identidade_autista: escolhida,
+    exibir_cordao: escolhida === 'sim' && document.getElementById(`${prefixo}-cordao`).checked
+  }
+}
+
+function atualizarOpcaoCordao(prefixo) {
+  const ehSim = lerIdentificacaoForm(prefixo).identidade_autista === 'sim'
+  document.getElementById(`${prefixo}-cordao-opcao`).classList.toggle('hidden', !ehSim)
+}
+
+function preencherIdentificacao(prefixo, usuario) {
+  const valor = ['sim', 'nao', 'nao_informar'].includes(usuario?.identidade_autista) ? usuario.identidade_autista : 'nao_informar'
+  document.querySelectorAll(`input[name="${prefixo}-identidade"]`).forEach(opcao => { opcao.checked = opcao.value === valor })
+  document.getElementById(`${prefixo}-cordao`).checked = valor === 'sim' ? Number(usuario?.exibir_cordao) === 1 : true
+  atualizarOpcaoCordao(prefixo)
+}
+
+const exibeCordao = (dados) => dados?.identidade_autista === 'sim' && [true, 1].includes(dados?.exibir_cordao)
+
+PREFIXOS_IDENTIFICACAO.forEach(prefixo => {
+  document.querySelectorAll(`input[name="${prefixo}-identidade"]`).forEach(opcao => {
+    opcao.addEventListener('change', () => {
+      // Ao escolher "Sim", o símbolo vem ativado (e pode ser desmarcado).
+      if (opcao.value === 'sim' && opcao.checked) document.getElementById(`${prefixo}-cordao`).checked = true
+      atualizarOpcaoCordao(prefixo)
+      if (prefixo === 'perfil') marcarPerfilAlterado()
+    })
+  })
+  if (prefixo === 'perfil') document.getElementById('perfil-cordao').addEventListener('change', marcarPerfilAlterado)
+})
+
+// ==================== CONCLUSÃO DO CADASTRO (REDES SOCIAIS) ====================
+
+function mostrarConclusaoCadastro() {
+  ;['tela-auth', 'tela-dashboard', 'tela-graficos', 'tela-lembretes', 'tela-perfil', 'tela-configuracoes', 'tela-admin'].forEach(id => {
+    document.getElementById(id)?.classList.add('hidden')
+  })
+  document.getElementById('conclusao-nome').value = usuarioAtual.nome || ''
+  document.getElementById('conclusao-idade').value = usuarioAtual.idade || ''
+  document.getElementById('conclusao-ocupacao').value = usuarioAtual.ocupacao || ''
+  preencherIdentificacao('conclusao', usuarioAtual)
+  document.getElementById('tela-conclusao').classList.remove('hidden')
+  window.scrollTo(0, 0)
+}
+
+document.getElementById('form-conclusao').addEventListener('submit', async (evento) => {
+  evento.preventDefault()
+  const nome = document.getElementById('conclusao-nome').value.trim()
+  const idade = document.getElementById('conclusao-idade').value
+  const ocupacao = document.getElementById('conclusao-ocupacao').value.trim()
+  if (nome.length < 3) {
+    exibirToast(t('nomeTamanhoArtigo'), 'erro')
+    return
+  }
+  const botao = document.getElementById('btn-conclusao')
+  botao.disabled = true
+  const resultado = await api('POST', '/usuarios/concluir-cadastro', {
+    nome,
+    idade: idade ? parseInt(idade) : null,
+    ocupacao: ocupacao || null,
+    ...lerIdentificacaoForm('conclusao')
+  })
+  botao.disabled = false
+  if (resultado.sucesso) {
+    usuarioAtual = resultado.usuario
+    document.getElementById('tela-conclusao').classList.add('hidden')
+    entrarApp()
+  } else {
+    exibirToast(resultado.mensagem || t('erroSalvarPerfil'), 'erro')
+  }
+})
+
+// ==================== E-MAIL JÁ CADASTRADO ====================
+
+let emailJaCadastrado = ''
+
+function mostrarAvisoEmailCadastrado(email = '') {
+  emailJaCadastrado = email
+  mostrarCadastro()
+  document.getElementById('modal-email-cadastrado').classList.remove('hidden')
+}
+
+// "Entrar": leva ao login com o e-mail preenchido.
+function irParaLoginComEmailCadastrado() {
+  fecharModal('modal-email-cadastrado')
+  mostrarLogin()
+  if (emailJaCadastrado) document.getElementById('login-email').value = emailJaCadastrado
+  setTimeout(() => document.getElementById(emailJaCadastrado ? 'login-senha' : 'login-email').focus(), 60)
+}
+
+// "Fechar": continua no cadastro, com o e-mail selecionado para trocar por outro.
+function fecharAvisoEmailCadastrado() {
+  fecharModal('modal-email-cadastrado')
+  setTimeout(() => {
+    const campo = document.getElementById('cadastro-email')
+    campo.focus()
+    campo.select()
+  }, 60)
+}
+
+// ==================== LOGIN SOCIAL (GOOGLE E OUTLOOK) ====================
+
+// O servidor conduz o fluxo do provedor e volta ao app com ?acesso=ok|erro.
+// Quais provedores têm credenciais no servidor (null enquanto não se sabe).
+let provedoresAtivos = null
+fetch(`${URL_API}/auth/provedores`, { credentials: 'include' })
+  .then(resposta => resposta.ok ? resposta.json() : null)
+  .then(dados => { if (dados?.provedores) provedoresAtivos = dados.provedores })
+  .catch(() => {})
+
+function avisarProvedorIndisponivel(provedor) {
+  exibirToast(tf('provedorIndisponivel', { provedor: NOMES_PROVEDORES[provedor] || provedor }), 'erro', 6000)
+}
+
+function entrarComProvedor(provedor, modo = 'login') {
+  if (!['google', 'outlook', 'facebook'].includes(provedor)) return
+  if (provedoresAtivos && provedoresAtivos[provedor] === false) return avisarProvedorIndisponivel(provedor)
+  document.querySelectorAll('.dm-btn-social').forEach(botao => { botao.disabled = true })
+  const parametros = new URLSearchParams({ modo: modo === 'cadastro' ? 'cadastro' : 'login' })
+  window.location.assign(`${URL_API}/auth/${provedor}/iniciar?${parametros.toString()}`)
+}
+
+// Lê (e retira da barra de endereço) o resultado do retorno do Google/Outlook.
+function lerRetornoLoginSocial() {
+  try {
+    const url = new URL(window.location.href)
+    const acesso = url.searchParams.get('acesso')
+    if (!acesso) return null
+    const retorno = {
+      acesso,
+      motivo: url.searchParams.get('motivo') || '',
+      modo: url.searchParams.get('modo') === 'cadastro' ? 'cadastro' : 'login',
+      provedor: url.searchParams.get('provedor') || ''
+    }
+    ;['acesso', 'motivo', 'modo', 'provedor'].forEach(parametro => url.searchParams.delete(parametro))
+    window.history.replaceState({}, '', url)
+    return retorno
+  } catch (erro) {
+    return null
+  }
+}
+
+function tratarRetornoLoginSocial(retorno) {
+  if (!retorno) return
+  if (retorno.acesso === 'ok') {
+    if (usuarioAtual) exibirToast(`${t('bemVindo')}, ${usuarioAtual.nome}!`)
+    return
+  }
+  if (retorno.modo === 'cadastro') mostrarCadastro()
+  else mostrarLogin()
+  const mensagens = { contaDesativada: 'contaDesativada', emailInvalido: 'emailInvalido' }
+  if (retorno.motivo === 'emailCadastrado') {
+    mostrarAvisoEmailCadastrado()
+  } else if (retorno.motivo === 'indisponivel' && NOMES_PROVEDORES[retorno.provedor]) {
+    avisarProvedorIndisponivel(retorno.provedor)
+  } else {
+    exibirToast(t(mensagens[retorno.motivo] || 'acaoFalhou'), 'erro')
+  }
+}
+
+// Volta a habilitar os botões se a página for restaurada do histórico (botão Voltar).
+window.addEventListener('pageshow', () => {
+  document.querySelectorAll('.dm-btn-social').forEach(botao => { botao.disabled = false })
 })
 
 function limparSessaoLocal() {
@@ -670,10 +1108,14 @@ function limparSessaoLocal() {
   fecharNotificacoes()
   const navAdmin = document.getElementById('nav-admin')
   if (navAdmin) navAdmin.classList.add('hidden')
-  ;['tela-dashboard', 'tela-graficos', 'tela-lembretes', 'tela-perfil', 'tela-configuracoes', 'tela-admin'].forEach((id) => {
+  ;['tela-dashboard', 'tela-graficos', 'tela-lembretes', 'tela-perfil', 'tela-configuracoes', 'tela-admin', 'tela-conclusao'].forEach((id) => {
     const elemento = document.getElementById(id)
     if (elemento) elemento.classList.add('hidden')
   })
+  fecharModalCodigo()
+  cadastroPendente = null
+  preencherIdentificacao('perfil', null)
+  document.getElementById('selo-cordao-cabecalho').classList.add('hidden')
   document.getElementById('tela-auth').classList.remove('hidden')
   document.getElementById('form-login').querySelector('form').reset()
   mostrarLogin()
@@ -690,11 +1132,37 @@ function atualizarInterfaceAdmin() {
   navAdmin.classList.toggle('hidden', !(usuarioAtual && usuarioAtual.role === 'admin'))
 }
 
+// Primeira letra do nome, sem quebrar caracteres acentuados ou compostos.
+function inicialDoNome(nome) {
+  const primeiro = Array.from(String(nome || '').trim())[0] || ''
+  return primeiro.toLocaleUpperCase(configuracoes.idioma)
+}
+
+// Cabeçalho: mostra a foto salva ou, só quando não há foto, a inicial do nome.
+function atualizarIdentidadeCabecalho() {
+  if (!usuarioAtual) return
+  document.getElementById('nome-usuario').textContent = usuarioAtual.nome
+  const botaoPerfil = document.getElementById('btn-perfil')
+  const inicial = document.getElementById('inicial-usuario')
+  const foto = usuarioAtual.foto_perfil
+  botaoPerfil.classList.toggle('has-image', Boolean(foto))
+  botaoPerfil.style.backgroundImage = foto ? `url("${foto}")` : ''
+  inicial.textContent = foto ? '' : inicialDoNome(usuarioAtual.nome)
+  inicial.hidden = Boolean(foto)
+  // Símbolo do infinito da neurodiversidade, só se a pessoa escolheu exibi-lo (dado já salvo).
+  document.getElementById('selo-cordao-cabecalho').classList.toggle('hidden', !exibeCordao(usuarioAtual))
+}
+
 function entrarApp() {
   document.getElementById('tela-auth').classList.add('hidden')
+  // Primeiro acesso por rede social: conclui o cadastro antes de liberar o sistema.
+  if (Number(usuarioAtual.cadastro_concluido) === 0) {
+    mostrarConclusaoCadastro()
+    return
+  }
+  document.getElementById('tela-conclusao').classList.add('hidden')
   document.getElementById('tela-dashboard').classList.remove('hidden')
-  document.getElementById('nome-usuario').textContent = usuarioAtual.nome
-  document.getElementById('inicial-usuario').textContent = usuarioAtual.nome.charAt(0).toUpperCase()
+  atualizarIdentidadeCabecalho()
   atualizarInterfaceAdmin()
   atualizarPreviaPerfil()
   iniciarAtualizacaoSugestoes()
@@ -978,6 +1446,14 @@ function renderizarGraficosAdmin(dados) {
   })
 }
 
+// Ícone discreto da plataforma usada para criar a conta (contas por e-mail e senha não têm ícone).
+const NOMES_PROVEDORES = { google: 'Google', outlook: 'Outlook', facebook: 'Facebook' }
+function iconeOrigemConta(provedor) {
+  if (!NOMES_PROVEDORES[provedor]) return ''
+  const rotulo = escaparHtml(tf('contaCriadaCom', { provedor: NOMES_PROVEDORES[provedor] }))
+  return `<img src="img/icones/${provedor}.svg" alt="${rotulo}" title="${rotulo}" class="admin-origem-icone" data-marca="${provedor}" width="16" height="16">`
+}
+
 async function carregarUsuariosAdmin() {
   const requisicao = ++adminState.requisicaoUsuarios
   const parametros = new URLSearchParams({ page: adminState.pagina, limit: adminState.limite, search: adminState.pesquisa })
@@ -1003,7 +1479,7 @@ async function carregarUsuariosAdmin() {
     : resultado.dados.map(usuario => `
     <tr>
       <td>
-        <div class="admin-usuario-nome">${escaparHtml(usuario.nome)}</div>
+        <div class="admin-usuario-nome">${escaparHtml(usuario.nome)}${iconeOrigemConta(usuario.provedor_origem)}</div>
         <div class="admin-usuario-email">${escaparHtml(usuario.email)}</div>
       </td>
       <td class="whitespace-nowrap">${formatarDataAdmin(usuario.data_cadastro)}</td>
@@ -1229,6 +1705,8 @@ function aplicarConfiguracoes() {
   document.body.classList.toggle('fonte-grande', configuracoes.fonteMaior)
   document.body.classList.toggle('alto-contraste', configuracoes.altoContraste)
   document.body.classList.toggle('reduzir-movimento', configuracoes.reduzirMovimento)
+  const seletorIdiomaAcesso = document.getElementById('seletor-idioma-acesso')
+  if (seletorIdiomaAcesso) seletorIdiomaAcesso.value = configuracoes.idioma
   traduzirInterface()
 
   if (typeof Chart !== 'undefined') {
@@ -1241,6 +1719,9 @@ function aplicarConfiguracoes() {
 
 function atualizarConteudoDinamico() {
   if (!usuarioAtual) return
+  // A tradução da interface reescreve os textos padrão; o nome real do usuário volta aqui.
+  atualizarIdentidadeCabecalho()
+  atualizarPreviaPerfil()
   carregarSugestoes()
   carregarHistoricoBemEstar()
   api('GET', `/humor/${usuarioAtual.id}/hoje`).then(resultado => {
@@ -1248,7 +1729,6 @@ function atualizarConteudoDinamico() {
   })
   if (!document.getElementById('tela-graficos').classList.contains('hidden')) carregarGraficos()
   if (!document.getElementById('tela-lembretes').classList.contains('hidden')) carregarTodosLembretes()
-  if (!document.getElementById('tela-perfil').classList.contains('hidden')) atualizarPreviaPerfil()
   if (!document.getElementById('tela-admin').classList.contains('hidden')) carregarPainelAdmin()
   if (notificacoesAbertas) carregarNotificacoes()
 }
@@ -1306,6 +1786,13 @@ document.getElementById('seletor-tema').addEventListener('change', (evento) => {
 })
 
 document.getElementById('seletor-idioma').addEventListener('change', (evento) => {
+  configuracoes.idioma = traducoes[evento.target.value] ? evento.target.value : 'pt-BR'
+  salvarConfiguracoes()
+})
+
+// Seletor próprio das telas de login e criação de conta: troca os textos na hora
+// e guarda a escolha neste dispositivo (mesma preferência das Configurações).
+document.getElementById('seletor-idioma-acesso').addEventListener('change', (evento) => {
   configuracoes.idioma = traducoes[evento.target.value] ? evento.target.value : 'pt-BR'
   salvarConfiguracoes()
 })
@@ -1377,6 +1864,16 @@ function abrirModalLembrete() {
 }
 
 function fecharModal(id) {
+  // Fechar o ajuste de imagem (botão, Esc) equivale a cancelar: nada é aplicado.
+  if (id === 'modal-ajuste-imagem') {
+    cancelarAjusteImagem()
+    return
+  }
+  // Fechar o código (botão Cancelar, Esc) não cria a conta e para a contagem do reenvio.
+  if (id === 'modal-codigo') {
+    fecharModalCodigo()
+    return
+  }
   document.getElementById(id).classList.add('hidden')
 }
 
@@ -2027,6 +2524,7 @@ async function carregarPerfil() {
   document.getElementById('perfil-idade').value = usuarioAtual.idade || ''
   document.getElementById('perfil-ocupacao').value = usuarioAtual.ocupacao || ''
   document.getElementById('perfil-bio').value = usuarioAtual.bio || ''
+  preencherIdentificacao('perfil', usuarioAtual)
   atualizarPreviaPerfil()
 }
 
@@ -2044,25 +2542,23 @@ function atualizarPreviaPerfil() {
   document.getElementById('perfil-ocupacao-preview').textContent = ocupacao || 'DailyMind'
   document.getElementById('perfil-bio-preview').textContent = bio
   document.getElementById('perfil-bio-contador').textContent = `${bio.length}/280`
-  const fotoPerfilExibida = fotosPerfilPendentes.foto_perfil || usuarioAtual.foto_perfil
+  // O símbolo acompanha o que está marcado no formulário (como a foto e o nome).
+  document.getElementById('selo-cordao-perfil').classList.toggle('hidden', !exibeCordao(lerIdentificacaoForm('perfil')))
+  const fotoPerfilExibida = fotosPerfilPendentes.foto_perfil || usuarioAtual?.foto_perfil
   if (fotoPerfilExibida) {
     avatar.textContent = ''
-    avatar.style.backgroundImage = `url(${fotoPerfilExibida})`
+    avatar.style.backgroundImage = `url("${fotoPerfilExibida}")`
     avatar.classList.add('has-image')
   } else {
-    avatar.textContent = nome.charAt(0).toUpperCase()
+    avatar.textContent = inicialDoNome(nome)
     avatar.style.backgroundImage = ''
     avatar.classList.remove('has-image')
   }
 
-  const botaoPerfil = document.getElementById('btn-perfil')
-  botaoPerfil.style.backgroundImage = usuarioAtual.foto_perfil
-    ? `url(${usuarioAtual.foto_perfil})`
-    : ''
-  botaoPerfil.style.backgroundPosition = 'center'
-  botaoPerfil.style.backgroundSize = 'cover'
+  // O cabeçalho mostra apenas o que já está salvo na conta.
+  atualizarIdentidadeCabecalho()
 
-  const bannerPerfilExibido = fotosPerfilPendentes.banner_perfil || usuarioAtual.banner_perfil
+  const bannerPerfilExibido = fotosPerfilPendentes.banner_perfil || usuarioAtual?.banner_perfil
   if (bannerPerfilExibido) {
     bannerImagem.src = bannerPerfilExibido
     bannerImagem.hidden = false
@@ -2091,36 +2587,323 @@ function limparImagensPerfil() {
       bannerImagem.hidden = true
     }
   }
-  if (botaoPerfil) botaoPerfil.style.backgroundImage = ''
-  document.getElementById('perfil-foto').value = ''
-  document.getElementById('perfil-banner').value = ''
+  if (botaoPerfil) {
+    botaoPerfil.style.backgroundImage = ''
+    botaoPerfil.classList.remove('has-image')
+  }
+  const inicial = document.getElementById('inicial-usuario')
+  if (inicial) inicial.hidden = false
+  fecharAjusteImagem()
 }
 
-function prepararImagemPerfil(arquivo) {
-  return new Promise((resolve, reject) => {
-    const leitor = new FileReader()
-    leitor.onerror = reject
-    leitor.onload = () => {
-      const imagem = new Image()
-      imagem.onerror = reject
-      imagem.onload = () => {
-        const larguraMaxima = 2400
-        const alturaMaxima = 1350
-        const escala = Math.min(1, larguraMaxima / imagem.naturalWidth, alturaMaxima / imagem.naturalHeight)
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.max(1, Math.round(imagem.naturalWidth * escala))
-        canvas.height = Math.max(1, Math.round(imagem.naturalHeight * escala))
-        canvas.getContext('2d').drawImage(imagem, 0, 0, canvas.width, canvas.height)
+// ==================== AJUSTE DE IMAGEM (FOTO E BANNER) ====================
+// A imagem escolhida abre num editor; só ao Confirmar o recorte vira a prévia
+// pendente do perfil, que é gravada na conta ao clicar em "Salvar alterações".
 
-        let resultado = canvas.toDataURL('image/jpeg', 0.88)
-        if (resultado.length > 5000000) resultado = canvas.toDataURL('image/jpeg', 0.78)
-        if (resultado.length > 5000000) resultado = canvas.toDataURL('image/jpeg', 0.68)
-        resolve(resultado)
+const configuracaoAjusteImagem = {
+  foto_perfil: { proporcao: 1, saidaLargura: 512, saidaAltura: 512, circular: true, permiteGirar: true, titulo: 'ajustarFotoTitulo', input: 'perfil-foto' },
+  banner_perfil: { proporcao: 4, saidaLargura: 1600, saidaAltura: 400, circular: false, permiteGirar: false, titulo: 'ajustarBannerTitulo', input: 'perfil-banner' }
+}
+const LADO_MAXIMO_EDICAO = 2048
+const ZOOM_MAXIMO = 4
+const PASSO_TECLADO = 12
+let ajusteImagem = null
+
+// Lê o arquivo e cria uma cópia reduzida para editar com fluidez, sem distorcer.
+function lerImagemParaAjuste(arquivo) {
+  return new Promise((resolve, reject) => {
+    const endereco = URL.createObjectURL(arquivo)
+    const imagem = new Image()
+    imagem.onload = () => {
+      URL.revokeObjectURL(endereco)
+      if (!imagem.naturalWidth || !imagem.naturalHeight) {
+        reject(new Error('Imagem vazia'))
+        return
       }
-      imagem.src = leitor.result
+      const escala = Math.min(1, LADO_MAXIMO_EDICAO / Math.max(imagem.naturalWidth, imagem.naturalHeight))
+      const canvas = document.createElement('canvas')
+      canvas.width = Math.max(1, Math.round(imagem.naturalWidth * escala))
+      canvas.height = Math.max(1, Math.round(imagem.naturalHeight * escala))
+      const contexto = canvas.getContext('2d')
+      contexto.imageSmoothingQuality = 'high'
+      contexto.drawImage(imagem, 0, 0, canvas.width, canvas.height)
+      resolve(canvas)
     }
-    leitor.readAsDataURL(arquivo)
+    imagem.onerror = () => {
+      URL.revokeObjectURL(endereco)
+      reject(new Error('Imagem inválida'))
+    }
+    imagem.src = endereco
   })
+}
+
+function dimensoesGiradas() {
+  const { fonte, rotacao } = ajusteImagem
+  return rotacao % 180 === 0
+    ? { largura: fonte.width, altura: fonte.height }
+    : { largura: fonte.height, altura: fonte.width }
+}
+
+// Menor escala em que a imagem ainda cobre toda a moldura (zoom 1).
+function escalaBaseAjuste() {
+  const { largura, altura } = dimensoesGiradas()
+  const { quadro } = ajusteImagem
+  return Math.max(quadro.largura / largura, quadro.altura / altura)
+}
+
+function escalaAtualAjuste() {
+  return escalaBaseAjuste() * ajusteImagem.zoom
+}
+
+// Impede que a imagem deixe espaços vazios dentro da moldura.
+function limitarPosicaoAjuste() {
+  const { largura, altura } = dimensoesGiradas()
+  const escala = escalaAtualAjuste()
+  const { quadro } = ajusteImagem
+  const limiteX = Math.max(0, (largura * escala - quadro.largura) / 2)
+  const limiteY = Math.max(0, (altura * escala - quadro.altura) / 2)
+  ajusteImagem.x = Math.min(limiteX, Math.max(-limiteX, ajusteImagem.x))
+  ajusteImagem.y = Math.min(limiteY, Math.max(-limiteY, ajusteImagem.y))
+}
+
+function medirAreaAjuste() {
+  const area = document.getElementById('ajuste-imagem-area')
+  const canvas = document.getElementById('ajuste-imagem-canvas')
+  const { config } = ajusteImagem
+  const larguraArea = Math.max(200, area.clientWidth)
+  let alturaArea
+  let quadro
+
+  if (config.circular) {
+    alturaArea = Math.round(Math.min(larguraArea, 340, Math.max(220, window.innerHeight * 0.45)))
+    const margem = Math.max(18, Math.round(alturaArea * 0.09))
+    const diametro = alturaArea - margem * 2
+    quadro = { x: (larguraArea - diametro) / 2, y: margem, largura: diametro, altura: diametro }
+  } else {
+    const margemX = Math.max(14, Math.round(larguraArea * 0.04))
+    const larguraQuadro = larguraArea - margemX * 2
+    const alturaQuadro = larguraQuadro / config.proporcao
+    const margemY = Math.max(36, Math.round(alturaQuadro * 0.45))
+    alturaArea = Math.round(alturaQuadro + margemY * 2)
+    quadro = { x: margemX, y: margemY, largura: larguraQuadro, altura: alturaQuadro }
+  }
+
+  // Mantém o mesmo enquadramento quando a tela muda de tamanho.
+  if (ajusteImagem.quadro) {
+    const fator = quadro.largura / ajusteImagem.quadro.largura
+    ajusteImagem.x *= fator
+    ajusteImagem.y *= fator
+  }
+
+  const densidade = window.devicePixelRatio || 1
+  const bordasVerticais = area.offsetHeight - area.clientHeight
+  area.style.height = `${alturaArea + bordasVerticais}px`
+  canvas.width = Math.round(larguraArea * densidade)
+  canvas.height = Math.round(alturaArea * densidade)
+  canvas.style.width = `${larguraArea}px`
+  canvas.style.height = `${alturaArea}px`
+  Object.assign(ajusteImagem, { larguraArea, alturaArea, densidade, quadro })
+  limitarPosicaoAjuste()
+}
+
+function tracarMolduraAjuste(contexto) {
+  const { quadro, config } = ajusteImagem
+  if (config.circular) {
+    contexto.arc(quadro.x + quadro.largura / 2, quadro.y + quadro.altura / 2, quadro.largura / 2, 0, Math.PI * 2)
+  } else {
+    contexto.rect(quadro.x, quadro.y, quadro.largura, quadro.altura)
+  }
+}
+
+function desenharAjusteImagem() {
+  if (!ajusteImagem?.quadro) return
+  const { fonte, quadro, larguraArea, alturaArea, densidade, rotacao, x, y } = ajusteImagem
+  const contexto = document.getElementById('ajuste-imagem-canvas').getContext('2d')
+  const escala = escalaAtualAjuste()
+
+  contexto.setTransform(densidade, 0, 0, densidade, 0, 0)
+  contexto.clearRect(0, 0, larguraArea, alturaArea)
+  contexto.imageSmoothingQuality = 'high'
+
+  contexto.save()
+  contexto.translate(quadro.x + quadro.largura / 2 + x, quadro.y + quadro.altura / 2 + y)
+  contexto.rotate(rotacao * Math.PI / 180)
+  contexto.scale(escala, escala)
+  contexto.drawImage(fonte, -fonte.width / 2, -fonte.height / 2)
+  contexto.restore()
+
+  // Escurece tudo o que ficará de fora do recorte.
+  contexto.save()
+  contexto.beginPath()
+  contexto.rect(0, 0, larguraArea, alturaArea)
+  tracarMolduraAjuste(contexto)
+  contexto.fillStyle = 'rgba(30, 27, 45, 0.62)'
+  contexto.fill('evenodd')
+
+  // Guias discretas (regra dos terços) e contorno da área visível.
+  contexto.beginPath()
+  tracarMolduraAjuste(contexto)
+  contexto.clip()
+  contexto.strokeStyle = 'rgba(255, 255, 255, 0.35)'
+  contexto.lineWidth = 1
+  contexto.beginPath()
+  for (let i = 1; i < 3; i += 1) {
+    const gx = quadro.x + (quadro.largura * i) / 3
+    const gy = quadro.y + (quadro.altura * i) / 3
+    contexto.moveTo(gx, quadro.y)
+    contexto.lineTo(gx, quadro.y + quadro.altura)
+    contexto.moveTo(quadro.x, gy)
+    contexto.lineTo(quadro.x + quadro.largura, gy)
+  }
+  contexto.stroke()
+  contexto.restore()
+
+  contexto.save()
+  contexto.beginPath()
+  tracarMolduraAjuste(contexto)
+  contexto.strokeStyle = '#FFFFFF'
+  contexto.lineWidth = 2
+  contexto.stroke()
+  contexto.restore()
+}
+
+// Muda o zoom mantendo fixo o ponto indicado (centro, cursor ou pinça).
+function definirZoomAjuste(novoZoom, ponto = null) {
+  if (!ajusteImagem) return
+  const zoom = Math.min(ZOOM_MAXIMO, Math.max(1, novoZoom))
+  const { quadro } = ajusteImagem
+  const escalaAntes = escalaAtualAjuste()
+  const px = ponto ? ponto.x - (quadro.x + quadro.largura / 2) : 0
+  const py = ponto ? ponto.y - (quadro.y + quadro.altura / 2) : 0
+  ajusteImagem.zoom = zoom
+  const proporcao = escalaAtualAjuste() / escalaAntes
+  ajusteImagem.x = px - (px - ajusteImagem.x) * proporcao
+  ajusteImagem.y = py - (py - ajusteImagem.y) * proporcao
+  limitarPosicaoAjuste()
+  document.getElementById('ajuste-imagem-zoom').value = String(zoom)
+  desenharAjusteImagem()
+}
+
+function moverAjusteImagem(dx, dy) {
+  if (!ajusteImagem) return
+  ajusteImagem.x += dx
+  ajusteImagem.y += dy
+  limitarPosicaoAjuste()
+  desenharAjusteImagem()
+}
+
+function girarAjusteImagem() {
+  if (!ajusteImagem?.config.permiteGirar) return
+  // Gira em torno do centro da moldura, mantendo o mesmo ponto em foco.
+  const { x, y } = ajusteImagem
+  ajusteImagem.rotacao = (ajusteImagem.rotacao + 90) % 360
+  ajusteImagem.x = -y
+  ajusteImagem.y = x
+  limitarPosicaoAjuste()
+  desenharAjusteImagem()
+}
+
+function pontoNaAreaAjuste(evento) {
+  const retangulo = document.getElementById('ajuste-imagem-canvas').getBoundingClientRect()
+  return { x: evento.clientX - retangulo.left, y: evento.clientY - retangulo.top }
+}
+
+function distanciaPinca() {
+  const [a, b] = Array.from(ajusteImagem.ponteiros.values())
+  return {
+    distancia: Math.hypot(a.x - b.x, a.y - b.y),
+    centro: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  }
+}
+
+function capturarStatusPerfil() {
+  const status = document.getElementById('perfil-status')
+  return { texto: status.textContent, classe: status.className }
+}
+
+function restaurarStatusPerfil(anterior) {
+  if (!anterior) return
+  const status = document.getElementById('perfil-status')
+  status.textContent = anterior.texto
+  status.className = anterior.classe
+}
+
+function abrirAjusteImagem(campo, fonte, statusAnterior) {
+  const config = configuracaoAjusteImagem[campo]
+  ajusteImagem = {
+    campo, config, fonte, statusAnterior,
+    sessao: sessaoPerfil, usuarioId: usuarioAtual?.id,
+    zoom: 1, rotacao: 0, x: 0, y: 0,
+    ponteiros: new Map(), pinca: null, quadro: null
+  }
+
+  const titulo = document.getElementById('ajuste-imagem-titulo')
+  titulo.dataset.i18n = config.titulo
+  titulo.textContent = t(config.titulo)
+  document.getElementById('ajuste-imagem-area').classList.toggle('is-circular', config.circular)
+  document.getElementById('ajuste-imagem-girar').classList.toggle('hidden', !config.permiteGirar)
+  document.getElementById('ajuste-imagem-legenda-cortada').classList.toggle('is-circular', config.circular)
+  document.getElementById('ajuste-imagem-zoom').value = '1'
+  document.getElementById('btn-confirmar-ajuste-imagem').disabled = false
+
+  document.getElementById('modal-ajuste-imagem').classList.remove('hidden')
+  medirAreaAjuste()
+  desenharAjusteImagem()
+}
+
+// Fecha o editor sem aplicar nada e libera os campos de arquivo para nova escolha.
+function fecharAjusteImagem() {
+  ajusteImagem = null
+  const modal = document.getElementById('modal-ajuste-imagem')
+  if (modal) modal.classList.add('hidden')
+  const foto = document.getElementById('perfil-foto')
+  const banner = document.getElementById('perfil-banner')
+  if (foto) foto.value = ''
+  if (banner) banner.value = ''
+}
+
+function cancelarAjusteImagem() {
+  const anterior = ajusteImagem?.statusAnterior
+  const mesmaSessao = ajusteImagem && ajusteImagem.sessao === sessaoPerfil
+  fecharAjusteImagem()
+  if (mesmaSessao) restaurarStatusPerfil(anterior)
+}
+
+function confirmarAjusteImagem() {
+  if (!ajusteImagem?.quadro) return
+  const { campo, config, fonte, quadro, rotacao, x, y, sessao, usuarioId } = ajusteImagem
+  if (sessao !== sessaoPerfil || !usuarioAtual || usuarioAtual.id !== usuarioId) {
+    fecharAjusteImagem()
+    return
+  }
+
+  const botao = document.getElementById('btn-confirmar-ajuste-imagem')
+  botao.disabled = true
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = config.saidaLargura
+    canvas.height = config.saidaAltura
+    const contexto = canvas.getContext('2d')
+    const fator = config.saidaLargura / quadro.largura
+    const escala = escalaAtualAjuste() * fator
+    contexto.imageSmoothingQuality = 'high'
+    // Fundo claro para imagens com transparência (JPEG não tem canal alfa).
+    contexto.fillStyle = '#FFFFFF'
+    contexto.fillRect(0, 0, canvas.width, canvas.height)
+    contexto.translate(canvas.width / 2 + x * fator, canvas.height / 2 + y * fator)
+    contexto.rotate(rotacao * Math.PI / 180)
+    contexto.scale(escala, escala)
+    contexto.drawImage(fonte, -fonte.width / 2, -fonte.height / 2)
+
+    fotosPerfilPendentes[campo] = canvas.toDataURL('image/jpeg', 0.9)
+    perfilAlteradoLocalmente = true
+    fecharAjusteImagem()
+    atualizarPreviaPerfil()
+    atualizarStatusPerfil(t('prontoSalvar'))
+  } catch (erro) {
+    botao.disabled = false
+    exibirToast(t('erroImagem'), 'erro')
+  }
 }
 
 async function carregarImagemPerfil(input, campo) {
@@ -2134,23 +2917,105 @@ async function carregarImagemPerfil(input, campo) {
 
   const idSessao = sessaoPerfil
   const usuarioId = usuarioAtual?.id
+  const statusAnterior = capturarStatusPerfil()
   imagensPerfilCarregando += 1
   atualizarStatusPerfil(t('carregandoImagem'), 'saving')
   try {
-    const imagemProcessada = await prepararImagemPerfil(arquivo)
-    imagensPerfilCarregando -= 1
+    const fonte = await lerImagemParaAjuste(arquivo)
     if (idSessao !== sessaoPerfil || !usuarioAtual || usuarioAtual.id !== usuarioId) return
-    fotosPerfilPendentes[campo] = imagemProcessada
-    perfilAlteradoLocalmente = true
-    atualizarPreviaPerfil()
-    if (!imagensPerfilCarregando) atualizarStatusPerfil(t('prontoSalvar'))
+    abrirAjusteImagem(campo, fonte, statusAnterior)
   } catch (erro) {
-    imagensPerfilCarregando -= 1
     if (idSessao !== sessaoPerfil) return
-    atualizarStatusPerfil(t('erroImagem'), 'error')
+    input.value = ''
+    restaurarStatusPerfil(statusAnterior)
     exibirToast(t('erroImagem'), 'erro')
+  } finally {
+    imagensPerfilCarregando = Math.max(0, imagensPerfilCarregando - 1)
   }
 }
+
+;(function configurarAjusteImagem() {
+  const canvas = document.getElementById('ajuste-imagem-canvas')
+  const area = document.getElementById('ajuste-imagem-area')
+
+  canvas.addEventListener('pointerdown', (evento) => {
+    if (!ajusteImagem) return
+    evento.preventDefault()
+    canvas.setPointerCapture(evento.pointerId)
+    ajusteImagem.ponteiros.set(evento.pointerId, pontoNaAreaAjuste(evento))
+    area.classList.add('is-dragging')
+    if (ajusteImagem.ponteiros.size === 2) {
+      ajusteImagem.pinca = { ...distanciaPinca(), zoom: ajusteImagem.zoom }
+    }
+  })
+
+  canvas.addEventListener('pointermove', (evento) => {
+    if (!ajusteImagem || !ajusteImagem.ponteiros.has(evento.pointerId)) return
+    const anterior = ajusteImagem.ponteiros.get(evento.pointerId)
+    const atual = pontoNaAreaAjuste(evento)
+    ajusteImagem.ponteiros.set(evento.pointerId, atual)
+    if (ajusteImagem.ponteiros.size === 1) {
+      moverAjusteImagem(atual.x - anterior.x, atual.y - anterior.y)
+    } else if (ajusteImagem.ponteiros.size === 2 && ajusteImagem.pinca) {
+      const { distancia, centro } = distanciaPinca()
+      if (ajusteImagem.pinca.distancia > 0) {
+        definirZoomAjuste(ajusteImagem.pinca.zoom * (distancia / ajusteImagem.pinca.distancia), centro)
+      }
+    }
+  })
+
+  const soltar = (evento) => {
+    if (!ajusteImagem) return
+    ajusteImagem.ponteiros.delete(evento.pointerId)
+    if (ajusteImagem.ponteiros.size < 2) ajusteImagem.pinca = null
+    if (!ajusteImagem.ponteiros.size) area.classList.remove('is-dragging')
+  }
+  canvas.addEventListener('pointerup', soltar)
+  canvas.addEventListener('pointercancel', soltar)
+
+  canvas.addEventListener('wheel', (evento) => {
+    if (!ajusteImagem) return
+    evento.preventDefault()
+    definirZoomAjuste(ajusteImagem.zoom * Math.exp(-evento.deltaY * 0.0015), pontoNaAreaAjuste(evento))
+  }, { passive: false })
+
+  area.addEventListener('keydown', (evento) => {
+    if (!ajusteImagem) return
+    const passo = evento.shiftKey ? PASSO_TECLADO * 4 : PASSO_TECLADO
+    const acoes = {
+      ArrowLeft: () => moverAjusteImagem(-passo, 0),
+      ArrowRight: () => moverAjusteImagem(passo, 0),
+      ArrowUp: () => moverAjusteImagem(0, -passo),
+      ArrowDown: () => moverAjusteImagem(0, passo),
+      '+': () => definirZoomAjuste(ajusteImagem.zoom + 0.1),
+      '=': () => definirZoomAjuste(ajusteImagem.zoom + 0.1),
+      '-': () => definirZoomAjuste(ajusteImagem.zoom - 0.1)
+    }
+    if (acoes[evento.key]) {
+      evento.preventDefault()
+      acoes[evento.key]()
+    }
+  })
+
+  document.getElementById('ajuste-imagem-zoom').addEventListener('input', (evento) => {
+    definirZoomAjuste(Number(evento.target.value))
+  })
+  document.getElementById('ajuste-imagem-afastar').addEventListener('click', () => {
+    if (ajusteImagem) definirZoomAjuste(ajusteImagem.zoom - 0.25)
+  })
+  document.getElementById('ajuste-imagem-aproximar').addEventListener('click', () => {
+    if (ajusteImagem) definirZoomAjuste(ajusteImagem.zoom + 0.25)
+  })
+  document.getElementById('ajuste-imagem-girar').addEventListener('click', girarAjusteImagem)
+  document.getElementById('btn-confirmar-ajuste-imagem').addEventListener('click', confirmarAjusteImagem)
+  document.getElementById('btn-cancelar-ajuste-imagem').addEventListener('click', cancelarAjusteImagem)
+
+  window.addEventListener('resize', () => {
+    if (!ajusteImagem?.quadro) return
+    medirAreaAjuste()
+    desenharAjusteImagem()
+  })
+})()
 
 function atualizarStatusPerfil(texto, estado = '') {
   const status = document.getElementById('perfil-status')
@@ -2179,7 +3044,9 @@ document.getElementById('form-perfil').addEventListener('submit', async (e) => {
   const idade = document.getElementById('perfil-idade').value
   const ocupacao = document.getElementById('perfil-ocupacao').value.trim()
   const bio = document.getElementById('perfil-bio').value.trim()
-  const botaoSalvar = e.submitter
+  const botaoSalvar = document.getElementById('btn-salvar-perfil')
+  // Troca só o texto do rótulo, preservando o span traduzível do botão.
+  const rotuloSalvar = botaoSalvar.querySelector('[data-i18n]') || botaoSalvar
 
   if (!nome) {
     exibirToast(t('nomeObrigatorio'), 'erro')
@@ -2197,7 +3064,7 @@ document.getElementById('form-perfil').addEventListener('submit', async (e) => {
   }
 
   botaoSalvar.disabled = true
-  botaoSalvar.textContent = t('salvando')
+  rotuloSalvar.textContent = t('salvando')
   atualizarStatusPerfil(t('salvando'), 'saving')
 
   try {
@@ -2208,15 +3075,14 @@ document.getElementById('form-perfil').addEventListener('submit', async (e) => {
       ocupacao: ocupacao || null,
       bio: bio || null,
       foto_perfil: fotosPerfilPendentes.foto_perfil || usuarioAtual.foto_perfil || null,
-      banner_perfil: fotosPerfilPendentes.banner_perfil || usuarioAtual.banner_perfil || null
+      banner_perfil: fotosPerfilPendentes.banner_perfil || usuarioAtual.banner_perfil || null,
+      ...lerIdentificacaoForm('perfil')
     })
 
     if (resultado.sucesso) {
       usuarioAtual = resultado.usuario
       fotosPerfilPendentes = { foto_perfil: null, banner_perfil: null }
       perfilAlteradoLocalmente = false
-      document.getElementById('nome-usuario').textContent = usuarioAtual.nome
-      document.getElementById('inicial-usuario').textContent = usuarioAtual.nome.charAt(0).toUpperCase()
       atualizarPreviaPerfil()
       document.getElementById('perfil-bio-contador').textContent = `${bio.length}/280`
       atualizarStatusPerfil(t('salvoAgora'))
@@ -2231,7 +3097,7 @@ document.getElementById('form-perfil').addEventListener('submit', async (e) => {
     exibirToast(t('erroSalvarPerfil'), 'erro')
   } finally {
     botaoSalvar.disabled = false
-    botaoSalvar.textContent = t('salvarAlteracoes')
+    rotuloSalvar.textContent = t('salvarAlteracoes')
   }
 })
 
@@ -2277,9 +3143,12 @@ window.addEventListener('DOMContentLoaded', async () => {
   aplicarConfiguracoes()
 
   localStorage.removeItem('dailymind_usuario')
+  const retornoSocial = lerRetornoLoginSocial()
   const resultado = await api('GET', '/usuarios/sessao')
   if (resultado.sucesso && resultado.usuario?.id && resultado.usuario?.nome) {
+    if (retornoSocial?.acesso === 'ok') sessaoPerfil += 1
     usuarioAtual = resultado.usuario
     entrarApp()
   }
+  tratarRetornoLoginSocial(retornoSocial)
 })

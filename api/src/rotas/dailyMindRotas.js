@@ -1,5 +1,16 @@
 const { Router } = require('express')
-const { cadastrarUsuario, loginUsuario, consultarPerfil, atualizarPerfil, consultarSessao, logoutUsuario } = require('../controladores/usuarioControlador')
+const {
+  cadastrarUsuario,
+  confirmarCadastro,
+  reenviarCodigoCadastro,
+  loginUsuario,
+  consultarPerfil,
+  atualizarPerfil,
+  consultarSessao,
+  logoutUsuario,
+  concluirCadastroSocial
+} = require('../controladores/usuarioControlador')
+const configuracao = require('../config/ambiente')
 const { exigirAutenticacao, verificarSessao } = require('../seguranca/sessoes')
 const autorizarAcesso = require('../seguranca/autorizarAcesso')
 const { registrarHumor, listarHumor, obterHumorHoje, editarHumor, removerHumor } = require('../controladores/humorControlador')
@@ -34,8 +45,26 @@ const lidarComErroAssincrono = controlador => (req, res, next) => {
   Promise.resolve(controlador(req, res, next)).catch(next)
 }
 
+// Limite por IP para pedidos de código por e-mail (evita uso do site para envio em massa).
+const pedidosDeCodigo = new Map()
+function limitarPedidosDeCodigo(req, res, next) {
+  const limite = configuracao.modoTeste || configuracao.ambiente === 'test' ? 1000 : 20
+  const chave = req.ip || 'local'
+  const agora = Date.now()
+  const recentes = (pedidosDeCodigo.get(chave) || []).filter(tempo => agora - tempo < 10 * 60_000)
+  if (recentes.length >= limite) {
+    return res.status(429).json({ sucesso: false, mensagem: 'Muitas tentativas em pouco tempo. Tente novamente mais tarde.' })
+  }
+  recentes.push(agora)
+  pedidosDeCodigo.set(chave, recentes)
+  return next()
+}
+
 // Usuários
-rotas.post('/usuarios/cadastro', lidarComErroAssincrono(cadastrarUsuario))
+// Criar conta: 1) envia o código por e-mail; 2) confirma o código e cria a conta.
+rotas.post('/usuarios/cadastro', limitarPedidosDeCodigo, lidarComErroAssincrono(cadastrarUsuario))
+rotas.post('/usuarios/cadastro/confirmar', lidarComErroAssincrono(confirmarCadastro))
+rotas.post('/usuarios/cadastro/reenviar', limitarPedidosDeCodigo, lidarComErroAssincrono(reenviarCodigoCadastro))
 rotas.post('/usuarios/login', lidarComErroAssincrono(loginUsuario))
 // Login e cadastro só aceitam POST. Quem abre esses endereços no navegador volta ao app.
 rotas.get(['/usuarios/login', '/usuarios/cadastro'], (_, res) => res.redirect('/'))
@@ -47,6 +76,7 @@ rotas.use(exigirAutenticacao, autorizarAcesso)
 rotas.post('/usuarios/logout', logoutUsuario)
 rotas.get('/usuarios/:id', consultarPerfil)
 rotas.put('/usuarios/perfil', atualizarPerfil)
+rotas.post('/usuarios/concluir-cadastro', concluirCadastroSocial)
 
 // Humor
 rotas.post('/humor', registrarHumor)

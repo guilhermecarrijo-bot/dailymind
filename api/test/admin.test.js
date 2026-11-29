@@ -44,6 +44,14 @@ async function requisitar(caminho, metodo = 'GET', corpo = null, cookie = '') {
 
 const entrar = (email, senha) => requisitar('/usuarios/login', 'POST', { email, senha })
 
+// Cadastro em duas etapas: pede o código e confirma com o código "enviado" por e-mail.
+async function cadastrarConfirmado(dados) {
+  const pedido = await requisitar('/usuarios/cadastro', 'POST', dados)
+  assert.equal(pedido.status, 202)
+  const { codigo } = require('../src/servicos/email').mensagensPara(dados.email).at(-1)
+  return requisitar('/usuarios/cadastro/confirmar', 'POST', { verificacao: pedido.corpo.verificacao, codigo })
+}
+
 test('área administrativa: login próprio, estatísticas e gestão de usuários', async () => {
   await servidorPronto
   const hoje = dataLocal()
@@ -54,8 +62,8 @@ test('área administrativa: login próprio, estatísticas e gestão de usuários
   assert.equal((await entrar(EMAIL_ADMIN, 'senha-errada-123')).status, 401)
   assert.equal((await requisitar('/usuarios/cadastro', 'POST', { nome: 'Intruso', email: EMAIL_ADMIN, senha: 'outra-senha-123' })).status, 409)
 
-  const ana = await requisitar('/usuarios/cadastro', 'POST', { nome: 'Ana 100%', email: 'ana@example.com', senha: 'senha-segura-123' })
-  const bruno = await requisitar('/usuarios/cadastro', 'POST', { nome: 'Bruno', email: 'bruno@example.com', senha: 'senha-segura-123' })
+  const ana = await cadastrarConfirmado({ nome: 'Ana 100%', email: 'ana@example.com', senha: 'senha-segura-123' })
+  const bruno = await cadastrarConfirmado({ nome: 'Bruno', email: 'bruno@example.com', senha: 'senha-segura-123' })
   assert.equal(ana.status, 201)
   assert.equal(bruno.status, 201)
   assert.equal((await entrar('ana@example.com', 'senha-segura-123')).status, 200)

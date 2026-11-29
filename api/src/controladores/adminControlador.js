@@ -151,6 +151,7 @@ function listarUsuarios(req, res) {
 
   const usuarios = banco.prepare(
     `SELECT u.id, u.nome, u.email, COALESCE(u.ativo, 1) AS ativo, u.data_cadastro,
+       ${banco.temColuna('usuarios', 'provedor_origem') ? "COALESCE(u.provedor_origem, 'email')" : "'email'"} AS provedor_origem,
        (SELECT MAX(data_hora) FROM acessos WHERE usuario_id = u.id) AS ultimo_acesso,
        (SELECT COUNT(*) FROM acessos WHERE usuario_id = u.id) AS total_acessos,
        (SELECT COUNT(*) FROM humor WHERE usuario_id = u.id)

@@ -72,6 +72,16 @@ const smtp = Object.freeze({
   remetente: (process.env.EMAIL_REMETENTE || process.env.SMTP_USUARIO || 'DailyMind <nao-responda@dailymind.local>').trim()
 })
 
+// Recursos que ficam desligados até a migração do banco para o PostgreSQL.
+// O código continua no projeto; para religar, defina a variável como "1" (ou "true").
+const ligado = (nome) => ['true', '1'].includes(String(process.env[nome] || '').trim().toLowerCase())
+const recursos = Object.freeze({
+  // Botões e rotas de login com Google, Outlook e Facebook.
+  loginSocial: ligado('LOGIN_SOCIAL_ATIVO'),
+  // Código de 6 dígitos por e-mail antes de criar a conta (exige SMTP em produção).
+  verificacaoEmail: ligado('VERIFICAR_EMAIL_CADASTRO')
+})
+
 const loginSocial = Object.freeze({
   google: Object.freeze({
     clientId: (process.env.GOOGLE_CLIENT_ID || '').trim(),
@@ -107,5 +117,6 @@ module.exports = Object.freeze({
   urlPublica,
   modoTeste,
   loginSocial,
+  recursos,
   smtp
 })

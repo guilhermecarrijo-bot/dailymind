@@ -13,6 +13,10 @@ const caminhoBancoTestes = path.resolve(__dirname, '../db/dailymind-testes.db')
 Object.assign(process.env, {
   NODE_ENV: 'development',
   DAILYMIND_MODO_TESTE: '1',
+  // A área de testes continua exercitando os recursos guardados (desligados no site real
+  // até a migração para o PostgreSQL): login social e código por e-mail.
+  LOGIN_SOCIAL_ATIVO: '1',
+  VERIFICAR_EMAIL_CADASTRO: '1',
   PORT: String(porta),
   DAILYMIND_DB_PATH: caminhoBancoTestes,
   // 127.0.0.1 (e não localhost) mantém os cookies dos testes separados do site real.

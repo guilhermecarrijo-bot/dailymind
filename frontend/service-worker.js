@@ -1,13 +1,13 @@
-const CACHE_NAME = 'dailymind-shell-v18-correcoes'
+const CACHE_NAME = 'dailymind-shell-v19-sem-social'
 const ARQUIVOS_DE_CACHE = [
   '/',
   '/index.html',
-  '/css/estilo.css?v=20261129-correcoes',
-  '/css/tailwind.css?v=20261129-correcoes',
-  '/js/app.js?v=20261129-correcoes',
-  '/js/pwa-offline.js?v=20261129-correcoes',
-  '/js/interface.js?v=20261129-correcoes',
-  '/js/icones.js?v=20261129-correcoes',
+  '/css/estilo.css?v=20261129-sem-social',
+  '/css/tailwind.css?v=20261129-sem-social',
+  '/js/app.js?v=20261129-sem-social',
+  '/js/pwa-offline.js?v=20261129-sem-social',
+  '/js/interface.js?v=20261129-sem-social',
+  '/js/icones.js?v=20261129-sem-social',
   '/fonts/nunito-latin.woff2',
   '/img/logo-dailymind.png',
   '/img/mimo/mimo.svg',

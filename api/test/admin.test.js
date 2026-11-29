@@ -45,11 +45,11 @@ async function requisitar(caminho, metodo = 'GET', corpo = null, cookie = '') {
 const entrar = (email, senha) => requisitar('/usuarios/login', 'POST', { email, senha })
 
 // Cadastro em duas etapas: pede o código e confirma com o código "enviado" por e-mail.
+// Verificação por e-mail desligada (padrão até a migração): a conta é criada na hora.
 async function cadastrarConfirmado(dados) {
-  const pedido = await requisitar('/usuarios/cadastro', 'POST', dados)
-  assert.equal(pedido.status, 202)
-  const { codigo } = require('../src/servicos/email').mensagensPara(dados.email).at(-1)
-  return requisitar('/usuarios/cadastro/confirmar', 'POST', { verificacao: pedido.corpo.verificacao, codigo })
+  const resposta = await requisitar('/usuarios/cadastro', 'POST', dados)
+  assert.equal(resposta.status, 201)
+  return resposta
 }
 
 test('área administrativa: login próprio, estatísticas e gestão de usuários', async () => {

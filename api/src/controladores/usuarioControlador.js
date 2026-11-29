@@ -46,6 +46,7 @@ const emailJaCadastrado = (email) => Boolean(banco.prepare('SELECT id FROM usuar
 // ==================== CADASTRO COM CÓDIGO POR E-MAIL ====================
 
 // Etapa 1: valida os dados e envia o código. A conta ainda NÃO é criada.
+// (Com VERIFICAR_EMAIL_CADASTRO desligado, a conta é criada aqui mesmo, sem código.)
 async function cadastrarUsuario(req, res) {
   const { nome, email, senha, idade, ocupacao } = req.body
   const emailNormalizado = typeof email === 'string' ? email.trim().toLowerCase() : ''
@@ -69,7 +70,7 @@ async function cadastrarUsuario(req, res) {
   }
 
   const idioma = IDIOMAS.includes(req.body.idioma) ? req.body.idioma : 'pt-BR'
-  const pendente = pendentes.criarPendente({
+  const dados = {
     nome: nome.trim(),
     email: emailNormalizado,
     senhaHash: await hashSenha(senha),
@@ -78,7 +79,12 @@ async function cadastrarUsuario(req, res) {
     identidade: identificacao.identidade,
     exibirCordao: identificacao.exibirCordao,
     idioma
-  })
+  }
+
+  // Verificação por e-mail desligada (até a migração para o PostgreSQL): cria a conta na hora.
+  if (!configuracao.recursos.verificacaoEmail) return criarContaPorEmail(dados, res)
+
+  const pendente = pendentes.criarPendente(dados)
   if (!pendente) {
     return res.status(503).json({ sucesso: false, mensagem: 'Não foi possível enviar o código agora. Tente novamente em instantes.' })
   }
@@ -104,6 +110,9 @@ async function cadastrarUsuario(req, res) {
 
 // Etapa 2: com o código correto, cria a conta e já entra nela.
 function confirmarCadastro(req, res) {
+  if (!configuracao.recursos.verificacaoEmail) {
+    return res.status(410).json({ sucesso: false, mensagem: 'Código expirado. Peça um novo código.' })
+  }
   const { verificacao, codigo } = req.body
   const conferencia = pendentes.conferirCodigo(verificacao, String(codigo ?? '').trim())
   if (conferencia.resultado === 'expirado') {
@@ -113,8 +122,12 @@ function confirmarCadastro(req, res) {
     return res.status(422).json({ sucesso: false, mensagem: 'Código incorreto.', tentativasRestantes: conferencia.tentativasRestantes })
   }
 
-  const dados = conferencia.dados
   pendentes.descartarPendente(verificacao)
+  return criarContaPorEmail(conferencia.dados, res)
+}
+
+// Cria a conta (e já entra nela) com os dados validados no cadastro.
+function criarContaPorEmail(dados, res) {
   if (emailJaCadastrado(dados.email)) {
     return res.status(409).json({ sucesso: false, mensagem: 'E-mail já cadastrado.' })
   }
@@ -141,6 +154,9 @@ function confirmarCadastro(req, res) {
 }
 
 async function reenviarCodigoCadastro(req, res) {
+  if (!configuracao.recursos.verificacaoEmail) {
+    return res.status(410).json({ sucesso: false, mensagem: 'Código expirado. Peça um novo código.' })
+  }
   const renovacao = pendentes.renovarCodigo(req.body.verificacao)
   if (renovacao.expirado) {
     return res.status(410).json({ sucesso: false, mensagem: 'Código expirado. Peça um novo código.' })

@@ -108,7 +108,11 @@ function definirProvedores() {
   return Object.fromEntries(Object.keys(reais).map(provedor => [provedor, simulado(provedor)]))
 }
 
-const provedores = definirProvedores()
+// Com LOGIN_SOCIAL_ATIVO desligado (até a migração para o PostgreSQL), nenhuma rede
+// social é oferecida, mesmo que as chaves estejam no .env.
+const loginSocialAtivo = configuracao.recursos.loginSocial
+const provedores = Object.fromEntries(Object.entries(definirProvedores())
+  .map(([id, config]) => [id, { ...config, configurado: loginSocialAtivo && config.configurado }]))
 
 // ---------- Cookie assinado com os dados temporários do fluxo ----------
 function assinar(valor) {
@@ -251,7 +255,7 @@ async function concluirLogin(req, res) {
   const fluxo = lerFluxo(req, res)
   const modo = fluxo?.modo === 'cadastro' ? 'cadastro' : 'login'
 
-  if (!config || !fluxo || fluxo.provedor !== provedor || !iguaisSeguro(dadosRetorno.state, fluxo.state)) {
+  if (!config?.configurado || !fluxo || fluxo.provedor !== provedor || !iguaisSeguro(dadosRetorno.state, fluxo.state)) {
     return voltarComErro(res, 'falha', modo)
   }
   if (dadosRetorno.error) {
@@ -297,6 +301,7 @@ if (configuracao.modoTeste) {
 rotas.get('/provedores', (_, res) => {
   res.json({
     sucesso: true,
+    ativo: loginSocialAtivo,
     modoTeste: configuracao.modoTeste,
     provedores: Object.fromEntries(Object.entries(provedores).map(([id, config]) => [id, config.configurado]))
   })

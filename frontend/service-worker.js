@@ -1,13 +1,13 @@
-const CACHE_NAME = 'dailymind-shell-v17-sem-apple'
+const CACHE_NAME = 'dailymind-shell-v18-correcoes'
 const ARQUIVOS_DE_CACHE = [
   '/',
   '/index.html',
-  '/css/estilo.css?v=20261128-sem-apple',
-  '/css/tailwind.css?v=20261128-sem-apple',
-  '/js/app.js?v=20261128-sem-apple',
-  '/js/pwa-offline.js?v=20261128-sem-apple',
-  '/js/interface.js?v=20261128-sem-apple',
-  '/js/icones.js?v=20261128-sem-apple',
+  '/css/estilo.css?v=20261129-correcoes',
+  '/css/tailwind.css?v=20261129-correcoes',
+  '/js/app.js?v=20261129-correcoes',
+  '/js/pwa-offline.js?v=20261129-correcoes',
+  '/js/interface.js?v=20261129-correcoes',
+  '/js/icones.js?v=20261129-correcoes',
   '/fonts/nunito-latin.woff2',
   '/img/logo-dailymind.png',
   '/img/mimo/mimo.svg',

@@ -20,7 +20,11 @@ function obterTransporte() {
       host: smtp.host,
       port: smtp.porta,
       secure: smtp.seguro,
-      auth: smtp.usuario ? { user: smtp.usuario, pass: smtp.senha } : undefined
+      auth: smtp.usuario ? { user: smtp.usuario, pass: smtp.senha } : undefined,
+      // Sem resposta do servidor de e-mail, o cadastro avisa o erro em segundos (e não em minutos).
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 20000
     })
   }
   return transporte

@@ -398,7 +398,8 @@ const traducoesAcessoIdentidade = {
     contaCriadaCom: 'Conta criada com {provedor}',
     identidadeInvalida: 'Identificação inválida.',
     muitasTentativas: 'Muitas tentativas em pouco tempo. Tente novamente mais tarde.',
-    provedorIndisponivel: 'O acesso com {provedor} ainda não foi ativado neste servidor. Use e-mail e senha por enquanto.'
+    provedorIndisponivel: 'O acesso com {provedor} ainda não foi ativado neste servidor. Use e-mail e senha por enquanto.',
+    emailNaoConfirmadoSocial: 'Essa conta não informou um e-mail confirmado. Use outra conta ou entre com e-mail e senha.'
   },
   en: {
     ouContinueCom: 'or continue with',
@@ -428,7 +429,8 @@ const traducoesAcessoIdentidade = {
     contaCriadaCom: 'Account created with {provedor}',
     identidadeInvalida: 'Invalid identity option.',
     muitasTentativas: 'Too many attempts in a short time. Please try again later.',
-    provedorIndisponivel: 'Sign-in with {provedor} has not been enabled on this server yet. Please use email and password for now.'
+    provedorIndisponivel: 'Sign-in with {provedor} has not been enabled on this server yet. Please use email and password for now.',
+    emailNaoConfirmadoSocial: 'This account did not share a confirmed email. Try another account or sign in with email and password.'
   },
   es: {
     ouContinueCom: 'o continúa con',
@@ -458,7 +460,8 @@ const traducoesAcessoIdentidade = {
     contaCriadaCom: 'Cuenta creada con {provedor}',
     identidadeInvalida: 'Identificación no válida.',
     muitasTentativas: 'Demasiados intentos en poco tiempo. Inténtalo de nuevo más tarde.',
-    provedorIndisponivel: 'El acceso con {provedor} aún no se ha activado en este servidor. Por ahora, usa correo y contraseña.'
+    provedorIndisponivel: 'El acceso con {provedor} aún no se ha activado en este servidor. Por ahora, usa correo y contraseña.',
+    emailNaoConfirmadoSocial: 'Esta cuenta no compartió un correo confirmado. Usa otra cuenta o accede con correo y contraseña.'
   }
 }
 
@@ -705,12 +708,15 @@ function traduzirSugestao(sugestao) {
 
 // ==================== UTILITÁRIOS ====================
 
+// Um aviso novo substitui o anterior; o tempo do anterior não pode escondê-lo antes da hora.
+let temporizadorToast = null
 function exibirToast(mensagem, tipo = 'sucesso', duracaoMs = 3000) {
   const toast = document.getElementById('toast')
   toast.textContent = mensagem
   toast.className = `dm-toast ${tipo === 'sucesso' ? 'dm-toast-sucesso' : 'dm-toast-erro'}`
   toast.classList.remove('hidden')
-  setTimeout(() => toast.classList.add('hidden'), duracaoMs)
+  clearTimeout(temporizadorToast)
+  temporizadorToast = setTimeout(() => toast.classList.add('hidden'), duracaoMs)
 }
 
 function escaparHtml(valor) {
@@ -1033,7 +1039,7 @@ function fecharAvisoEmailCadastrado() {
   }, 60)
 }
 
-// ==================== LOGIN SOCIAL (GOOGLE E OUTLOOK) ====================
+// ==================== LOGIN SOCIAL (GOOGLE, OUTLOOK E FACEBOOK) ====================
 
 // O servidor conduz o fluxo do provedor e volta ao app com ?acesso=ok|erro.
 // Quais provedores têm credenciais no servidor (null enquanto não se sabe).
@@ -1055,7 +1061,7 @@ function entrarComProvedor(provedor, modo = 'login') {
   window.location.assign(`${URL_API}/auth/${provedor}/iniciar?${parametros.toString()}`)
 }
 
-// Lê (e retira da barra de endereço) o resultado do retorno do Google/Outlook.
+// Lê (e retira da barra de endereço) o resultado do retorno da rede social.
 function lerRetornoLoginSocial() {
   try {
     const url = new URL(window.location.href)
@@ -1077,19 +1083,21 @@ function lerRetornoLoginSocial() {
 
 function tratarRetornoLoginSocial(retorno) {
   if (!retorno) return
-  if (retorno.acesso === 'ok') {
-    if (usuarioAtual) exibirToast(`${t('bemVindo')}, ${usuarioAtual.nome}!`)
+  if (retorno.acesso === 'ok' && usuarioAtual) {
+    exibirToast(`${t('bemVindo')}, ${usuarioAtual.nome}!`)
     return
   }
   if (retorno.modo === 'cadastro') mostrarCadastro()
   else mostrarLogin()
-  const mensagens = { contaDesativada: 'contaDesativada', emailInvalido: 'emailInvalido' }
+  // A própria pessoa cancelou na tela da rede social: não é um erro.
+  if (retorno.motivo === 'cancelado') return
+  const mensagens = { contaDesativada: 'contaDesativada', emailInvalido: 'emailNaoConfirmadoSocial' }
   if (retorno.motivo === 'emailCadastrado') {
     mostrarAvisoEmailCadastrado()
   } else if (retorno.motivo === 'indisponivel' && NOMES_PROVEDORES[retorno.provedor]) {
     avisarProvedorIndisponivel(retorno.provedor)
   } else {
-    exibirToast(t(mensagens[retorno.motivo] || 'acaoFalhou'), 'erro')
+    exibirToast(t(mensagens[retorno.motivo] || 'acaoFalhou'), 'erro', retorno.motivo === 'emailInvalido' ? 6000 : 3000)
   }
 }
 

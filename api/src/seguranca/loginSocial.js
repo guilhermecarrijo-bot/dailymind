@@ -6,6 +6,7 @@ const crypto = require('crypto')
 const express = require('express')
 const configuracao = require('../config/ambiente')
 const { acessarComContaSocial } = require('../controladores/usuarioControlador')
+const { criarLimite } = require('./limiteDeTentativas')
 
 const COOKIE_FLUXO = 'dailymind_oauth'
 const CAMINHO_COOKIE = '/api/auth'
@@ -277,19 +278,13 @@ async function concluirLogin(req, res) {
   }
 }
 
-// Limite simples por IP, no mesmo estilo da área administrativa (60 por minuto).
+// Limite por IP, no mesmo estilo da área administrativa (60 por minuto).
 // No modo de testes o limite é folgado, pois a bateria de testes repete o fluxo várias vezes.
-const LIMITE_POR_MINUTO = configuracao.modoTeste ? 1000 : 60
-const tentativasPorIp = new Map()
-function limitarTentativas(req, res, next) {
-  const chave = req.ip || 'local'
-  const agora = Date.now()
-  const recentes = (tentativasPorIp.get(chave) || []).filter(tempo => agora - tempo < 60_000)
-  if (recentes.length >= LIMITE_POR_MINUTO) return voltarComErro(res, 'falha', 'login')
-  recentes.push(agora)
-  tentativasPorIp.set(chave, recentes)
-  return next()
-}
+const limitarTentativas = criarLimite({
+  janelaMs: 60_000,
+  maximo: configuracao.modoTeste ? 1000 : 60,
+  aoExceder: (_, res) => voltarComErro(res, 'falha', 'login')
+})
 
 const rotas = express.Router()
 const assincrono = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next)

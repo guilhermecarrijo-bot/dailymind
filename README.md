@@ -328,6 +328,7 @@ O arquivo `index.html` na raiz redireciona para o aplicativo publicado no Render
 
 - **Prepared Statements:** Uso de consultas preparadas para prevenir SQL Injection
 - **Hash de Senhas:** Senhas protegidas com scrypt e salt individual; hashes legados são atualizados no login
+- **Limite de Tentativas:** Login limitado a 10 tentativas por conta a cada 15 minutos (e 100 por IP); pedidos de código por e-mail limitados a 20 a cada 10 minutos por IP
 - **Sessões:** Token opaco em cookie HttpOnly, revogável e com expiração de sete dias
 - **Segredo do Backend:** `CHAVE_SESSAO` configurada fora do código; obrigatória em produção e ignorada pelo Git
 - **Autorização:** Rotas privadas restringem consultas e alterações ao usuário da sessão

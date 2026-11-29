@@ -29,6 +29,8 @@ before(async () => {
   Object.assign(process.env, {
     NODE_ENV: 'test',
     DAILYMIND_MODO_TESTE: '1',
+    LOGIN_SOCIAL_ATIVO: '1',
+    VERIFICAR_EMAIL_CADASTRO: '1',
     PORT: String(porta),
     URL_PUBLICA: `http://127.0.0.1:${porta}`,
     CHAVE_SESSAO: crypto.randomBytes(48).toString('base64'),

@@ -45,18 +45,14 @@ test('protege sessões e dados pessoais por usuário', async () => {
   }
 
   async function cadastrar(nome, email) {
-    // Etapa 1: o cadastro só envia o código; nenhuma sessão é criada ainda.
-    const pedido = await requisitar('/usuarios/cadastro', 'POST', {
+    // Com a verificação por e-mail desligada (padrão até a migração), a conta é criada na hora.
+    const resposta = await requisitar('/usuarios/cadastro', 'POST', {
       nome,
       email,
       senha: 'senha-segura-123'
     })
-    assert.equal(pedido.status, 202)
-    assert.equal(pedido.cookie, null)
-    // Etapa 2: confirma com o código "enviado" por e-mail.
-    const { codigo } = require('../src/servicos/email').mensagensPara(email).at(-1)
-    const resposta = await requisitar('/usuarios/cadastro/confirmar', 'POST', { verificacao: pedido.corpo.verificacao, codigo })
     assert.equal(resposta.status, 201)
+    assert.equal(require('../src/servicos/email').mensagensPara(email).length, 0, 'nenhum código é enviado')
     assert.match(resposta.cookie, /HttpOnly/)
     assert.doesNotMatch(JSON.stringify(resposta.corpo), new RegExp(process.env.CHAVE_SESSAO))
     return {
@@ -282,4 +278,22 @@ test('protege sessões e dados pessoais por usuário', async () => {
   assert.equal(banco.prepare('SELECT COUNT(*) AS total FROM sessoes WHERE id = ?').get(
     login.cookie.split(';')[0].split('=')[1].split('.')[0]
   ).total, 1)
+})
+test('até a migração: login social e código por e-mail ficam desligados por padrão', async () => {
+  await inicializacaoBanco
+  await servidorPronto
+  const base = `http://127.0.0.1:${servidor.address().port}`
+  const provedores = await (await fetch(`${base}/api/auth/provedores`)).json()
+  assert.equal(provedores.ativo, false)
+  assert.ok(Object.values(provedores.provedores).every(ativo => ativo === false), 'nenhuma rede social é oferecida')
+  for (const provedor of ['google', 'outlook', 'facebook']) {
+    const inicio = await fetch(`${base}/api/auth/${provedor}/iniciar?modo=login`, { redirect: 'manual' })
+    assert.match(inicio.headers.get('location'), /^\/\?acesso=erro&motivo=indisponivel/, provedor)
+  }
+  const confirmar = await fetch(`${base}/api/usuarios/cadastro/confirmar`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ verificacao: 'qualquer', codigo: '123456' })
+  })
+  assert.equal(confirmar.status, 410)
 })

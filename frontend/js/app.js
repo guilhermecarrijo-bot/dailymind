@@ -812,6 +812,9 @@ document.getElementById('form-cadastro').querySelector('form').addEventListener(
     // A conta só é criada depois do código enviado por e-mail.
     cadastroPendente = { dados, verificacao: resultado.verificacao }
     abrirModalCodigo(resultado)
+  } else if (resultado.sucesso && resultado.usuario) {
+    // Verificação por e-mail desligada no servidor: a conta já foi criada e a sessão aberta.
+    entrarComContaCriada(resultado.usuario)
   } else if (resultado.status === 409) {
     // O servidor confirmou que o e-mail já existe: nada foi criado nem alterado.
     mostrarAvisoEmailCadastrado(email)
@@ -853,6 +856,18 @@ function iniciarContagemReenvio(segundos = 30) {
   }, 1000)
 }
 
+// Conta criada (com ou sem código): limpa o cadastro e entra no app.
+function entrarComContaCriada(usuario) {
+  fecharModalCodigo()
+  cadastroPendente = null
+  document.getElementById('form-cadastro').querySelector('form').reset()
+  preencherIdentificacao('cadastro', null)
+  sessaoPerfil += 1
+  usuarioAtual = usuario
+  exibirToast(t('contaCriada'))
+  entrarApp()
+}
+
 function abrirModalCodigo(resposta) {
   document.getElementById('codigo-email').textContent = resposta.email || cadastroPendente?.dados.email || ''
   document.getElementById('campo-codigo').value = ''
@@ -888,14 +903,7 @@ document.getElementById('form-codigo').addEventListener('submit', async (evento)
   botao.disabled = false
 
   if (resultado.sucesso) {
-    fecharModalCodigo()
-    cadastroPendente = null
-    document.getElementById('form-cadastro').querySelector('form').reset()
-    preencherIdentificacao('cadastro', null)
-    sessaoPerfil += 1
-    usuarioAtual = resultado.usuario
-    exibirToast(t('contaCriada'))
-    entrarApp()
+    entrarComContaCriada(resultado.usuario)
   } else if (resultado.status === 409) {
     fecharModalCodigo()
     mostrarAvisoEmailCadastrado(cadastroPendente.dados.email)
@@ -915,7 +923,11 @@ document.getElementById('btn-reenviar-codigo').addEventListener('click', async (
     resultado = await api('POST', '/usuarios/cadastro', cadastroPendente.dados)
     if (resultado.sucesso && resultado.verificacao) cadastroPendente.verificacao = resultado.verificacao
   }
-  if (resultado.sucesso) {
+  if (resultado.sucesso && resultado.usuario) {
+    // A verificação por e-mail foi desligada no servidor enquanto a janela estava aberta:
+    // a conta já foi criada com os mesmos dados.
+    entrarComContaCriada(resultado.usuario)
+  } else if (resultado.sucesso) {
     document.getElementById('campo-codigo').value = ''
     mostrarErroCodigo('')
     exibirToast(t('codigoReenviado'))
@@ -1043,10 +1055,15 @@ function fecharAvisoEmailCadastrado() {
 
 // O servidor conduz o fluxo do provedor e volta ao app com ?acesso=ok|erro.
 // Quais provedores têm credenciais no servidor (null enquanto não se sabe).
+// Os botões de redes sociais só aparecem se o login social estiver ligado no servidor
+// (LOGIN_SOCIAL_ATIVO; desligado até a migração para o PostgreSQL).
 let provedoresAtivos = null
 fetch(`${URL_API}/auth/provedores`, { credentials: 'include' })
   .then(resposta => resposta.ok ? resposta.json() : null)
-  .then(dados => { if (dados?.provedores) provedoresAtivos = dados.provedores })
+  .then(dados => {
+    if (dados?.provedores) provedoresAtivos = dados.provedores
+    document.querySelectorAll('[data-login-social]').forEach(secao => secao.classList.toggle('hidden', dados?.ativo !== true))
+  })
   .catch(() => {})
 
 function avisarProvedorIndisponivel(provedor) {

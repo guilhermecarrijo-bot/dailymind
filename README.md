@@ -261,7 +261,11 @@ A mesma conta também pode entrar pelo Google ou Outlook, desde que o provedor c
 
 Ao entrar com essa conta pela tela de login, o painel abre automaticamente. Ele mostra, para o período escolhido: usuários cadastrados e ativos, acessos, emoção mais usada, médias de sono e energia, gráficos de humor, cadastros por mês e atividade diária. A lista de usuários traz data de cadastro, último acesso, número de acessos e registros e a emoção mais usada de cada pessoa, com opções para desativar ou excluir contas. O relatório pode ser exportado em CSV.
 
-### Criar conta com e-mail e senha (código por e-mail)
+### Recursos desligados até a migração para o PostgreSQL
+
+O login com redes sociais e o código de verificação por e-mail estão prontos, mas ficam **desligados** até a migração do banco de SQLite para PostgreSQL (Supabase). Enquanto isso, as telas mostram só e-mail e senha, e **Criar minha conta** cria a conta na hora. Para religar, defina no `api/.env` (ou no Render) `LOGIN_SOCIAL_ATIVO=1` e/ou `VERIFICAR_EMAIL_CADASTRO=1`. A área de testes e os testes automatizados continuam testando os dois recursos.
+
+### Criar conta com e-mail e senha (código por e-mail, quando ligado)
 
 Ao clicar em **Criar minha conta**, o DailyMind envia um código de 6 dígitos para o e-mail informado; a conta só é criada (e a pessoa entra) depois do código correto. O código vale 10 minutos, aceita até 5 tentativas e pode ser reenviado após 30 segundos. Se o e-mail já existir, o Mimo avisa que ele já está registrado.
 
@@ -271,7 +275,7 @@ O envio usa SMTP (`SMTP_HOST` e demais variáveis em `api/.env.example`). Sem SM
 
 No cadastro (e na conclusão do cadastro por rede social) há a pergunta voluntária "Você se identifica como pessoa autista?" (Sim / Não / Prefiro não informar). Com "Sim", a pessoa pode exibir o símbolo do infinito da neurodiversidade na foto de perfil (ativado por padrão). Tudo pode ser alterado depois no perfil. É um dado pessoal sensível: fica só na conta da pessoa e não aparece na área administrativa.
 
-### Login com Google, Outlook e Facebook
+### Login com Google, Outlook e Facebook (quando ligado)
 
 As telas de Login e Criar Conta têm botões para Google, Outlook e Facebook (OAuth 2.0; OpenID Connect com `state`, `nonce` e PKCE quando o provedor oferece). A conta é reconhecida pelo e-mail na tabela `usuarios`:
 

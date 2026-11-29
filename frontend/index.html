@@ -14,8 +14,8 @@
   <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <title data-i18n="documentTitulo">DailyMind - Cuide da sua mente</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="css/tailwind.css?v=20261129-correcoes">
-  <link rel="stylesheet" href="css/estilo.css?v=20261129-correcoes">
+  <link rel="stylesheet" href="css/tailwind.css?v=20261129-sem-social">
+  <link rel="stylesheet" href="css/estilo.css?v=20261129-sem-social">
 </head>
 <body class="antialiased min-h-screen">
 
@@ -91,7 +91,7 @@
                 <span data-i18n="entrar">Entrar</span>
               </button>
             </form>
-            <div class="dm-auth-social">
+            <div class="dm-auth-social hidden" data-login-social>
               <div class="dm-auth-separador"><span data-i18n="ouContinueCom">ou continue com</span></div>
               <div class="dm-auth-social-botoes">
                 <button type="button" class="dm-btn dm-btn-social" data-provedor="google" onclick="entrarComProvedor('google', 'login')">
@@ -155,7 +155,7 @@
                 <span data-i18n="criarMinhaConta">Criar minha conta</span>
               </button>
             </form>
-            <div class="dm-auth-social">
+            <div class="dm-auth-social hidden" data-login-social>
               <div class="dm-auth-separador"><span data-i18n="ouContinueCom">ou continue com</span></div>
               <div class="dm-auth-social-botoes">
                 <button type="button" class="dm-btn dm-btn-social" data-provedor="google" onclick="entrarComProvedor('google', 'cadastro')">
@@ -960,10 +960,10 @@
   <!-- Toast de feedback -->
   <div id="toast" class="dm-toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/pwa-offline.js?v=20261129-correcoes"></script>
-  <script src="js/icones.js?v=20261129-correcoes"></script>
-  <script src="js/app.js?v=20261129-correcoes"></script>
-  <script src="js/interface.js?v=20261129-correcoes"></script>
+  <script src="js/pwa-offline.js?v=20261129-sem-social"></script>
+  <script src="js/icones.js?v=20261129-sem-social"></script>
+  <script src="js/app.js?v=20261129-sem-social"></script>
+  <script src="js/interface.js?v=20261129-sem-social"></script>
   <script>
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       window.addEventListener('load', () => {

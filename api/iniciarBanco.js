@@ -137,7 +137,15 @@ for (const coluna of [
   ['foto_perfil', 'TEXT DEFAULT NULL'],
   ['banner_perfil', 'TEXT DEFAULT NULL'],
   ['role', "TEXT DEFAULT 'user'"],
-  ['ativo', 'INTEGER DEFAULT 1']
+  ['ativo', 'INTEGER DEFAULT 1'],
+  // Identificação voluntária como pessoa autista: 'sim', 'nao', 'nao_informar' (NULL = não respondida).
+  ['identidade_autista', 'TEXT DEFAULT NULL'],
+  // Exibir o símbolo do infinito da neurodiversidade na foto de perfil (1 = sim).
+  ['exibir_cordao', 'INTEGER DEFAULT 0'],
+  // Forma usada para criar a conta: 'email', 'google', 'outlook' ou 'facebook'.
+  ['provedor_origem', "TEXT DEFAULT 'email'"],
+  // 0 enquanto uma conta criada por rede social não passou pela tela de conclusão.
+  ['cadastro_concluido', 'INTEGER DEFAULT 1']
 ]) {
   try {
     banco.exec(`ALTER TABLE usuarios ADD COLUMN ${coluna[0]} ${coluna[1]}`)

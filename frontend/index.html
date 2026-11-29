@@ -14,8 +14,8 @@
   <link rel="preload" href="fonts/nunito-latin.woff2" as="font" type="font/woff2" crossorigin>
   <title data-i18n="documentTitulo">DailyMind - Cuide da sua mente</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <link rel="stylesheet" href="css/tailwind.css?v=20261128-icones">
-  <link rel="stylesheet" href="css/estilo.css?v=20261128-icones">
+  <link rel="stylesheet" href="css/tailwind.css?v=20261129-correcoes">
+  <link rel="stylesheet" href="css/estilo.css?v=20261129-correcoes">
 </head>
 <body class="antialiased min-h-screen">
 
@@ -91,6 +91,20 @@
                 <span data-i18n="entrar">Entrar</span>
               </button>
             </form>
+            <div class="dm-auth-social">
+              <div class="dm-auth-separador"><span data-i18n="ouContinueCom">ou continue com</span></div>
+              <div class="dm-auth-social-botoes">
+                <button type="button" class="dm-btn dm-btn-social" data-provedor="google" onclick="entrarComProvedor('google', 'login')">
+                  <img src="img/icones/google.svg" alt="" class="dm-btn-social-icone" data-marca="google" width="48" height="48" aria-hidden="true"><span>Google</span>
+                </button>
+                <button type="button" class="dm-btn dm-btn-social" data-provedor="outlook" onclick="entrarComProvedor('outlook', 'login')">
+                  <img src="img/icones/outlook.svg" alt="" class="dm-btn-social-icone" data-marca="outlook" width="48" height="48" aria-hidden="true"><span>Outlook</span>
+                </button>
+                <button type="button" class="dm-btn dm-btn-social" data-provedor="facebook" onclick="entrarComProvedor('facebook', 'login')">
+                  <img src="img/icones/facebook.svg" alt="" class="dm-btn-social-icone" data-marca="facebook" width="48" height="48" aria-hidden="true"><span>Facebook</span>
+                </button>
+              </div>
+            </div>
             <p class="dm-auth-alternar">
               <span data-i18n="naoTemConta">Não tem conta?</span>
               <button type="button" onclick="mostrarCadastro()" class="dm-link" data-i18n="criarConta">Criar conta</button>
@@ -120,18 +134,110 @@
                 </div>
                 <div>
                   <label for="cadastro-ocupacao" class="dm-label" data-i18n="ocupacaoOpcional">Ocupação (opcional)</label>
-                  <input type="text" id="cadastro-ocupacao" placeholder="Ex: Estudante" data-i18n-placeholder="ocupacaoPlaceholder" class="dm-input">
+                  <input type="text" id="cadastro-ocupacao" maxlength="100" placeholder="Ex: Estudante" data-i18n-placeholder="ocupacaoPlaceholder" class="dm-input">
                 </div>
               </div>
+              <fieldset class="dm-identidade" data-identidade="cadastro">
+                <legend class="dm-label" data-i18n="identidadePergunta">Você se identifica como pessoa autista?</legend>
+                <div class="dm-identidade-opcoes">
+                  <label class="dm-identidade-opcao"><input type="radio" name="cadastro-identidade" value="sim"><span data-i18n="identidadeSim">Sim</span></label>
+                  <label class="dm-identidade-opcao"><input type="radio" name="cadastro-identidade" value="nao"><span data-i18n="identidadeNao">Não</span></label>
+                  <label class="dm-identidade-opcao"><input type="radio" name="cadastro-identidade" value="nao_informar" checked><span data-i18n="identidadeNaoInformar">Prefiro não informar</span></label>
+                </div>
+                <label class="settings-toggle dm-identidade-cordao hidden" id="cadastro-cordao-opcao">
+                  <span class="dm-identidade-cordao-texto"><img src="img/icones/infinito-neurodiversidade.svg" alt="" class="dm-identidade-cordao-icone" width="48" height="48" aria-hidden="true"><strong data-i18n="exibirCordao">Exibir o símbolo do cordão do autismo na minha foto de perfil</strong></span>
+                  <input type="checkbox" id="cadastro-cordao" checked>
+                  <span class="settings-switch" aria-hidden="true"></span>
+                </label>
+                <p class="dm-identidade-nota" data-i18n="declaracaoVoluntaria">Esta é uma declaração pessoal e voluntária. Pedimos que seja usada com honestidade.</p>
+              </fieldset>
               <button type="submit" id="btn-cadastro" class="dm-btn dm-btn-primario dm-btn-bloco">
                 <span data-i18n="criarMinhaConta">Criar minha conta</span>
               </button>
             </form>
+            <div class="dm-auth-social">
+              <div class="dm-auth-separador"><span data-i18n="ouContinueCom">ou continue com</span></div>
+              <div class="dm-auth-social-botoes">
+                <button type="button" class="dm-btn dm-btn-social" data-provedor="google" onclick="entrarComProvedor('google', 'cadastro')">
+                  <img src="img/icones/google.svg" alt="" class="dm-btn-social-icone" data-marca="google" width="48" height="48" aria-hidden="true"><span>Google</span>
+                </button>
+                <button type="button" class="dm-btn dm-btn-social" data-provedor="outlook" onclick="entrarComProvedor('outlook', 'cadastro')">
+                  <img src="img/icones/outlook.svg" alt="" class="dm-btn-social-icone" data-marca="outlook" width="48" height="48" aria-hidden="true"><span>Outlook</span>
+                </button>
+                <button type="button" class="dm-btn dm-btn-social" data-provedor="facebook" onclick="entrarComProvedor('facebook', 'cadastro')">
+                  <img src="img/icones/facebook.svg" alt="" class="dm-btn-social-icone" data-marca="facebook" width="48" height="48" aria-hidden="true"><span>Facebook</span>
+                </button>
+              </div>
+            </div>
             <p class="dm-auth-alternar">
               <span data-i18n="jaTemConta">Já tem conta?</span>
               <button type="button" onclick="mostrarLogin()" class="dm-link" data-i18n="entrar">Entrar</button>
             </p>
           </div>
+
+          <!-- Idioma das telas de acesso -->
+          <div class="dm-auth-idioma">
+            <label for="seletor-idioma-acesso" class="dm-auth-idioma-rotulo">
+              <img src="img/icones/globo.svg" alt="" class="dm-ico-inline" data-icone="globo" width="48" height="48" aria-hidden="true">
+              <span data-i18n="idioma">Idioma</span>
+            </label>
+            <select id="seletor-idioma-acesso" class="dm-auth-idioma-select">
+              <option value="pt-BR" lang="pt-BR">Português (Brasil)</option>
+              <option value="en" lang="en">English</option>
+              <option value="es" lang="es">Español</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+
+
+    <!-- Conclusão do cadastro (primeiro acesso por rede social) -->
+    <div id="tela-conclusao" class="dm-auth hidden">
+      <div class="dm-auth-coluna">
+        <div class="dm-auth-marca dm-auth-marca-sempre">
+          <img src="img/logo-dailymind.png" alt="Daily Mind" class="dm-logo-img" width="960" height="241">
+          <p class="dm-auth-tagline" data-i18n="tagline">Cuide da sua mente, um dia de cada vez</p>
+        </div>
+        <div class="dm-card dm-auth-card">
+          <h2 class="dm-auth-titulo" data-i18n="concluirTitulo">Falta pouco!</h2>
+          <p class="dm-auth-descricao" data-i18n="concluirDescricao">Confira seus dados para terminar de criar sua conta.</p>
+          <form id="form-conclusao" class="dm-form">
+            <div>
+              <label for="conclusao-nome" class="dm-label" data-i18n="nomeUsuario">Nome de usuário</label>
+              <input type="text" id="conclusao-nome" required minlength="3" maxlength="100" autocomplete="name" class="dm-input">
+            </div>
+            <div class="dm-form-duas-colunas">
+              <div>
+                <label for="conclusao-idade" class="dm-label" data-i18n="idadeOpcional">Idade (opcional)</label>
+                <input type="number" id="conclusao-idade" min="1" max="150" placeholder="Idade" data-i18n-placeholder="idadePlaceholder" class="dm-input">
+              </div>
+              <div>
+                <label for="conclusao-ocupacao" class="dm-label" data-i18n="ocupacaoOpcional">Ocupação (opcional)</label>
+                <input type="text" id="conclusao-ocupacao" maxlength="100" placeholder="Ex: Estudante" data-i18n-placeholder="ocupacaoPlaceholder" class="dm-input">
+              </div>
+            </div>
+            <fieldset class="dm-identidade" data-identidade="conclusao">
+              <legend class="dm-label" data-i18n="identidadePergunta">Você se identifica como pessoa autista?</legend>
+              <div class="dm-identidade-opcoes">
+                <label class="dm-identidade-opcao"><input type="radio" name="conclusao-identidade" value="sim"><span data-i18n="identidadeSim">Sim</span></label>
+                <label class="dm-identidade-opcao"><input type="radio" name="conclusao-identidade" value="nao"><span data-i18n="identidadeNao">Não</span></label>
+                <label class="dm-identidade-opcao"><input type="radio" name="conclusao-identidade" value="nao_informar" checked><span data-i18n="identidadeNaoInformar">Prefiro não informar</span></label>
+              </div>
+              <label class="settings-toggle dm-identidade-cordao hidden" id="conclusao-cordao-opcao">
+                <span class="dm-identidade-cordao-texto"><img src="img/icones/infinito-neurodiversidade.svg" alt="" class="dm-identidade-cordao-icone" width="48" height="48" aria-hidden="true"><strong data-i18n="exibirCordao">Exibir o símbolo do cordão do autismo na minha foto de perfil</strong></span>
+                <input type="checkbox" id="conclusao-cordao" checked>
+                <span class="settings-switch" aria-hidden="true"></span>
+              </label>
+              <p class="dm-identidade-nota" data-i18n="declaracaoVoluntaria">Esta é uma declaração pessoal e voluntária. Pedimos que seja usada com honestidade.</p>
+            </fieldset>
+            <button type="submit" id="btn-conclusao" class="dm-btn dm-btn-primario dm-btn-bloco">
+              <span data-i18n="salvarContinuar">Salvar e continuar</span>
+            </button>
+          </form>
+          <p class="dm-auth-alternar">
+            <button type="button" onclick="fazerLogout()" class="dm-link" data-i18n="sair">Sair da conta</button>
+          </p>
         </div>
       </div>
     </div>
@@ -164,9 +270,12 @@
               <span data-i18n="painelAdmin">Painel Admin</span>
             </button>
             <!-- Perfil -->
-            <button id="btn-perfil" type="button" class="dm-avatar-btn" onclick="mostrarPerfil()" aria-label="Perfil" data-i18n-aria="navPerfil">
-              <span id="inicial-usuario">U</span>
-            </button>
+            <span class="dm-avatar-envoltorio">
+              <button id="btn-perfil" type="button" class="dm-avatar-btn" onclick="mostrarPerfil()" aria-label="Perfil" data-i18n-aria="navPerfil">
+                <span id="inicial-usuario" aria-hidden="true">U</span>
+              </button>
+              <img id="selo-cordao-cabecalho" src="img/icones/infinito-neurodiversidade.svg" alt="Símbolo do infinito da neurodiversidade" class="dm-selo-cordao dm-selo-cordao-cabecalho hidden" width="48" height="48" data-i18n-aria="simboloAutismo" data-i18n-title="simboloAutismo">
+            </span>
           </div>
         </div>
       </header>
@@ -549,6 +658,7 @@
         <div class="profile-summary">
           <div class="profile-avatar-wrap">
             <div id="perfil-avatar-preview" class="profile-avatar">U</div>
+            <img id="selo-cordao-perfil" src="img/icones/infinito-neurodiversidade.svg" alt="Símbolo do infinito da neurodiversidade" class="dm-selo-cordao dm-selo-cordao-perfil hidden" width="48" height="48" data-i18n-aria="simboloAutismo" data-i18n-title="simboloAutismo">
             <label for="perfil-foto" class="profile-avatar-button" title="Alterar foto" data-i18n-title="alterarFoto">+</label>
             <input type="file" id="perfil-foto" accept="image/*" class="sr-only">
           </div>
@@ -584,6 +694,23 @@
             <label for="perfil-bio" class="dm-label" data-i18n="biografia">Biografia</label>
             <textarea id="perfil-bio" rows="4" maxlength="280" placeholder="Conte um pouco sobre você..." data-i18n-placeholder="biografiaPlaceholder" class="dm-input dm-textarea"></textarea>
             <p class="dm-contador"><span data-i18n="ate280">Até 280 caracteres</span><span id="perfil-bio-contador">0/280</span></p>
+          </div>
+          <div class="dm-perfil-identidade">
+            <h3 class="dm-titulo-secao" data-i18n="identificacaoTitulo">Identificação</h3>
+            <fieldset class="dm-identidade" data-identidade="perfil">
+              <legend class="dm-label" data-i18n="identidadePergunta">Você se identifica como pessoa autista?</legend>
+              <div class="dm-identidade-opcoes">
+                <label class="dm-identidade-opcao"><input type="radio" name="perfil-identidade" value="sim"><span data-i18n="identidadeSim">Sim</span></label>
+                <label class="dm-identidade-opcao"><input type="radio" name="perfil-identidade" value="nao"><span data-i18n="identidadeNao">Não</span></label>
+                <label class="dm-identidade-opcao"><input type="radio" name="perfil-identidade" value="nao_informar" checked><span data-i18n="identidadeNaoInformar">Prefiro não informar</span></label>
+              </div>
+              <label class="settings-toggle dm-identidade-cordao hidden" id="perfil-cordao-opcao">
+                <span class="dm-identidade-cordao-texto"><img src="img/icones/infinito-neurodiversidade.svg" alt="" class="dm-identidade-cordao-icone" width="48" height="48" aria-hidden="true"><strong data-i18n="exibirCordao">Exibir o símbolo do cordão do autismo na minha foto de perfil</strong></span>
+                <input type="checkbox" id="perfil-cordao" checked>
+                <span class="settings-switch" aria-hidden="true"></span>
+              </label>
+              <p class="dm-identidade-nota" data-i18n="declaracaoVoluntaria">Esta é uma declaração pessoal e voluntária. Pedimos que seja usada com honestidade.</p>
+            </fieldset>
           </div>
           <button id="btn-salvar-perfil" type="submit" class="profile-save-button dm-btn dm-btn-primario dm-btn-bloco">
             <span data-i18n="salvarAlteracoes">Salvar alterações</span>
@@ -653,6 +780,75 @@
       <h3 id="titulo-perfil-salvo" class="dm-titulo-modal" data-i18n="perfilSalvo">Perfil salvo</h3>
       <p class="dm-texto-suave mt-2" data-i18n="perfilSalvoDescricao">Suas alterações foram confirmadas e já estão na sua conta.</p>
       <button type="button" onclick="fecharModal('modal-confirmacao-perfil')" class="dm-btn dm-btn-primario dm-btn-bloco mt-6" data-i18n="entendi">Entendi</button>
+    </div>
+  </div>
+
+  <!-- Código de verificação do cadastro por e-mail -->
+  <div id="modal-codigo" class="dm-modal-fundo z-[70] hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-codigo" aria-describedby="descricao-codigo">
+    <div class="dm-modal dm-modal-sm text-center">
+      <span class="dm-codigo-icone dm-tile-azul" aria-hidden="true"><img src="img/icones/check.svg" alt="" class="dm-ico" data-icone="check" width="48" height="48"></span>
+      <h3 id="titulo-codigo" class="dm-titulo-modal" data-i18n="codigoTitulo">Confirme seu e-mail</h3>
+      <p id="descricao-codigo" class="dm-texto-suave mt-2" data-i18n="codigoInstrucao">Digite o código que enviamos para seu e-mail</p>
+      <p id="codigo-email" class="dm-codigo-email"></p>
+      <form id="form-codigo" class="dm-codigo-form" novalidate>
+        <label for="campo-codigo" class="sr-only" data-i18n="codigoRotulo">Código de 6 dígitos</label>
+        <input type="text" id="campo-codigo" class="dm-input dm-codigo-campo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" aria-describedby="codigo-erro">
+        <p id="codigo-erro" class="dm-codigo-erro" role="alert"></p>
+        <button type="submit" id="btn-confirmar-codigo" class="dm-btn dm-btn-primario dm-btn-bloco">
+          <span data-i18n="confirmar">Confirmar</span>
+        </button>
+      </form>
+      <button type="button" id="btn-reenviar-codigo" class="dm-btn dm-btn-secundario dm-btn-bloco mt-2">Reenviar código</button>
+      <button type="button" onclick="fecharModal('modal-codigo')" class="dm-btn dm-btn-fantasma dm-btn-bloco mt-2" data-i18n="cancelar">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Aviso de e-mail já cadastrado (criação de conta) -->
+  <div id="modal-email-cadastrado" class="dm-modal-fundo z-[70] hidden" role="alertdialog" aria-modal="true" aria-labelledby="titulo-email-cadastrado" aria-describedby="descricao-email-cadastrado">
+    <div class="dm-modal dm-modal-sm text-center">
+      <img src="img/mimo/mimo-irritado.svg" alt="Mimo" class="dm-modal-mimo" width="200" height="184">
+      <h3 id="titulo-email-cadastrado" class="dm-titulo-modal" data-i18n="emailJaRegistrado">Este e-mail já está registrado</h3>
+      <p id="descricao-email-cadastrado" class="dm-texto-suave mt-2" data-i18n="jaTemConta">Já tem conta?</p>
+      <button type="button" id="btn-email-cadastrado-entrar" onclick="irParaLoginComEmailCadastrado()" class="dm-btn dm-btn-primario dm-btn-bloco mt-6">
+        <span data-i18n="entrar">Entrar</span>
+      </button>
+      <button type="button" onclick="fecharAvisoEmailCadastrado()" class="dm-btn dm-btn-fantasma dm-btn-bloco mt-2" data-i18n="fechar">Fechar</button>
+    </div>
+  </div>
+
+  <!-- Ajuste da foto de perfil e do banner -->
+  <div id="modal-ajuste-imagem" class="dm-modal-fundo hidden" role="dialog" aria-modal="true" aria-labelledby="ajuste-imagem-titulo" aria-describedby="ajuste-imagem-descricao">
+    <div class="dm-modal dm-modal-lg image-editor">
+      <div class="dm-modal-cabecalho image-editor-cabecalho">
+        <h3 id="ajuste-imagem-titulo" class="dm-titulo-modal" data-i18n="ajustarFotoTitulo">Ajustar foto de perfil</h3>
+        <p id="ajuste-imagem-descricao" class="dm-texto-suave dm-texto-sm mt-1" data-i18n="ajustarImagemDescricao">Arraste para posicionar e use o zoom para enquadrar.</p>
+      </div>
+      <div id="ajuste-imagem-area" class="image-editor-area" tabindex="0" role="group" aria-label="Pré-visualização do recorte. Arraste ou use as setas do teclado para mover a imagem." data-i18n-aria="areaAjusteImagem">
+        <canvas id="ajuste-imagem-canvas" class="image-editor-canvas" aria-hidden="true"></canvas>
+      </div>
+      <div class="image-editor-legenda" aria-hidden="true">
+        <span class="image-editor-legenda-item"><span id="ajuste-imagem-legenda-visivel" class="image-editor-amostra image-editor-amostra-visivel"></span><span data-i18n="areaVisivel">Área visível</span></span>
+        <span class="image-editor-legenda-item"><span id="ajuste-imagem-legenda-cortada" class="image-editor-amostra image-editor-amostra-cortada"></span><span data-i18n="areaCortada">Área cortada</span></span>
+      </div>
+      <div class="image-editor-controles">
+        <button id="ajuste-imagem-afastar" type="button" class="dm-icon-btn image-editor-zoom-btn" aria-label="Afastar" data-i18n-aria="afastar" title="Afastar" data-i18n-title="afastar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2.5" d="M5 12h14"></path></svg>
+        </button>
+        <input id="ajuste-imagem-zoom" type="range" min="1" max="4" step="0.01" value="1" class="dm-range dm-range-azul image-editor-zoom" aria-label="Zoom" data-i18n-aria="zoom">
+        <button id="ajuste-imagem-aproximar" type="button" class="dm-icon-btn image-editor-zoom-btn" aria-label="Aproximar" data-i18n-aria="aproximar" title="Aproximar" data-i18n-title="aproximar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2.5" d="M12 5v14M5 12h14"></path></svg>
+        </button>
+        <button id="ajuste-imagem-girar" type="button" class="dm-btn dm-btn-secundario dm-btn-sm image-editor-girar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 11a8 8 0 10-2.34 5.66M20 4v7h-7"></path></svg>
+          <span data-i18n="girar">Girar</span>
+        </button>
+      </div>
+      <div class="image-editor-acoes">
+        <button id="btn-confirmar-ajuste-imagem" type="button" class="dm-btn dm-btn-primario dm-btn-bloco">
+          <span data-i18n="confirmar">Confirmar</span>
+        </button>
+        <button id="btn-cancelar-ajuste-imagem" type="button" class="dm-btn dm-btn-fantasma dm-btn-bloco" data-i18n="cancelar">Cancelar</button>
+      </div>
     </div>
   </div>
 
@@ -764,10 +960,10 @@
   <!-- Toast de feedback -->
   <div id="toast" class="dm-toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="js/pwa-offline.js?v=20261128-icones"></script>
-  <script src="js/icones.js?v=20261128-icones"></script>
-  <script src="js/app.js?v=20261128-icones"></script>
-  <script src="js/interface.js?v=20261128-icones"></script>
+  <script src="js/pwa-offline.js?v=20261129-correcoes"></script>
+  <script src="js/icones.js?v=20261129-correcoes"></script>
+  <script src="js/app.js?v=20261129-correcoes"></script>
+  <script src="js/interface.js?v=20261129-correcoes"></script>
   <script>
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
       window.addEventListener('load', () => {

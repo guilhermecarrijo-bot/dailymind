@@ -1,5 +1,17 @@
 const { Router } = require('express')
-const { cadastrarUsuario, loginUsuario, consultarPerfil, atualizarPerfil, consultarSessao, logoutUsuario } = require('../controladores/usuarioControlador')
+const {
+  cadastrarUsuario,
+  confirmarCadastro,
+  reenviarCodigoCadastro,
+  loginUsuario,
+  consultarPerfil,
+  atualizarPerfil,
+  consultarSessao,
+  logoutUsuario,
+  concluirCadastroSocial
+} = require('../controladores/usuarioControlador')
+const configuracao = require('../config/ambiente')
+const { criarLimite } = require('../seguranca/limiteDeTentativas')
 const { exigirAutenticacao, verificarSessao } = require('../seguranca/sessoes')
 const autorizarAcesso = require('../seguranca/autorizarAcesso')
 const { registrarHumor, listarHumor, obterHumorHoje, editarHumor, removerHumor } = require('../controladores/humorControlador')
@@ -34,9 +46,26 @@ const lidarComErroAssincrono = controlador => (req, res, next) => {
   Promise.resolve(controlador(req, res, next)).catch(next)
 }
 
+// Limites de tentativas (só na memória do servidor). Nos testes automatizados e no
+// modo de testes os limites são folgados, pois as baterias repetem os fluxos várias vezes.
+const folgado = configuracao.modoTeste || configuracao.ambiente === 'test'
+const muitasTentativas = (_, res) => res.status(429).json({ sucesso: false, mensagem: 'Muitas tentativas em pouco tempo. Tente novamente mais tarde.' })
+const emailDoPedido = (req) => String(req.body?.email || '').trim().toLowerCase()
+
+// Pedidos de código por e-mail: evita o uso do site para envio em massa.
+const limitarPedidosDeCodigo = criarLimite({ janelaMs: 10 * 60_000, maximo: folgado ? 1000 : 20, aoExceder: muitasTentativas })
+// Login: impede adivinhar senhas (por conta e por IP), inclusive a do administrador.
+const limitarLoginPorConta = criarLimite({ janelaMs: 15 * 60_000, maximo: folgado ? 1000 : 10, chave: (req) => `${req.ip || 'local'}|${emailDoPedido(req)}`, aoExceder: muitasTentativas })
+const limitarLoginPorIp = criarLimite({ janelaMs: 15 * 60_000, maximo: folgado ? 5000 : 100, aoExceder: muitasTentativas })
+// Confirmação do código: cada cadastro já aceita só 5 tentativas; este limite é por IP.
+const limitarConfirmacoes = criarLimite({ janelaMs: 10 * 60_000, maximo: folgado ? 1000 : 60, aoExceder: muitasTentativas })
+
 // Usuários
-rotas.post('/usuarios/cadastro', lidarComErroAssincrono(cadastrarUsuario))
-rotas.post('/usuarios/login', lidarComErroAssincrono(loginUsuario))
+// Criar conta: 1) envia o código por e-mail; 2) confirma o código e cria a conta.
+rotas.post('/usuarios/cadastro', limitarPedidosDeCodigo, lidarComErroAssincrono(cadastrarUsuario))
+rotas.post('/usuarios/cadastro/confirmar', limitarConfirmacoes, lidarComErroAssincrono(confirmarCadastro))
+rotas.post('/usuarios/cadastro/reenviar', limitarPedidosDeCodigo, lidarComErroAssincrono(reenviarCodigoCadastro))
+rotas.post('/usuarios/login', limitarLoginPorIp, limitarLoginPorConta, lidarComErroAssincrono(loginUsuario))
 // Login e cadastro só aceitam POST. Quem abre esses endereços no navegador volta ao app.
 rotas.get(['/usuarios/login', '/usuarios/cadastro'], (_, res) => res.redirect('/'))
 rotas.get('/sugestoes', listarTodasSugestoes)
@@ -47,6 +76,7 @@ rotas.use(exigirAutenticacao, autorizarAcesso)
 rotas.post('/usuarios/logout', logoutUsuario)
 rotas.get('/usuarios/:id', consultarPerfil)
 rotas.put('/usuarios/perfil', atualizarPerfil)
+rotas.post('/usuarios/concluir-cadastro', concluirCadastroSocial)
 
 // Humor
 rotas.post('/humor', registrarHumor)

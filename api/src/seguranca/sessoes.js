@@ -1,6 +1,7 @@
 const crypto = require('crypto')
 const configuracao = require('../config/ambiente')
 const banco = require('../repositorio')
+const { camposExtrasUsuario, normalizarUsuario } = require('../utilitarios/camposUsuario')
 
 const NOME_COOKIE = 'dailymind_session'
 const DURACAO_SESSAO_MS = 7 * 24 * 60 * 60 * 1000
@@ -57,7 +58,7 @@ function autenticar(req, res, next, responderSemSessao) {
   const sessao = banco.prepare(
     `SELECT sessoes.id AS sessao_id, sessoes.token_hash, usuarios.id, usuarios.nome, usuarios.email,
       usuarios.idade, usuarios.ocupacao, usuarios.bio, usuarios.foto_perfil, usuarios.banner_perfil,
-      ${roleColuna}, ${ativoColuna}
+      ${roleColuna}, ${ativoColuna}, ${camposExtrasUsuario('usuarios.')}
      FROM sessoes JOIN usuarios ON usuarios.id = sessoes.usuario_id
      WHERE sessoes.id = ? AND sessoes.expira_em > ?`
   ).get(idSessao, new Date().toISOString())
@@ -91,9 +92,15 @@ function autenticar(req, res, next, responderSemSessao) {
     foto_perfil: sessao.foto_perfil,
     banner_perfil: sessao.banner_perfil,
     role: sessao.role || 'user',
-    ativo: Number(sessao.ativo ?? 1)
+    ativo: Number(sessao.ativo ?? 1),
+    ...extrasDoUsuario(sessao)
   }
   return next()
+}
+
+function extrasDoUsuario(sessao) {
+  const { identidade_autista, exibir_cordao, provedor_origem, cadastro_concluido } = normalizarUsuario({ ...sessao })
+  return { identidade_autista, exibir_cordao, provedor_origem, cadastro_concluido }
 }
 
 function exigirAutenticacao(req, res, next) {

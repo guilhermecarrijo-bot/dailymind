@@ -4,7 +4,7 @@ const tabelas = Object.freeze({
   usuarios: {
     id: 'id',
     usuarioId: false,
-    colunas: ['id', 'nome', 'email', 'senha', 'idade', 'ocupacao', 'data_cadastro', 'bio', 'foto_perfil', 'banner_perfil', 'role', 'ativo']
+    colunas: ['id', 'nome', 'email', 'senha', 'idade', 'ocupacao', 'data_cadastro', 'bio', 'foto_perfil', 'banner_perfil', 'role', 'ativo', 'identidade_autista', 'exibir_cordao', 'provedor_origem', 'cadastro_concluido']
   },
   sessoes: {
     id: 'id',

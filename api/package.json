@@ -12,14 +12,16 @@
     "predev": "node configurarAmbiente.js && node iniciarBanco.js",
     "dev": "node --watch src/server.js",
     "admin:setup": "node configurarAdministrador.js",
+    "testes": "node testes/iniciarModoTestes.js",
     "test": "node --test"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
-    "express": "^4.21.2",
+    "express": "^4.22.3",
     "helmet": "^8.0.0",
+    "nodemailer": "^10.6.1",
     "validator": "^13.12.0"
   }
 }

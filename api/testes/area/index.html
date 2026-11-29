@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DailyMind — Área de testes</title>
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tailwind.css">
+  <link rel="stylesheet" href="/css/estilo.css">
+  <link rel="stylesheet" href="area.css">
+</head>
+<body>
+  <main class="area">
+    <header class="area-topo">
+      <img src="/img/logo-dailymind.png" alt="Daily Mind" class="area-logo" width="960" height="241">
+      <div>
+        <p class="dm-eyebrow dm-eyebrow-rosa">Modo de testes</p>
+        <h1 class="dm-titulo-pagina">Área de testes do DailyMind</h1>
+        <p class="dm-texto-suave mt-1">Tudo aqui usa um banco de dados separado e um simulador local do Google, Outlook e Facebook, e os códigos de e-mail ficam numa caixa de saída local. Nenhum dado real é lido ou alterado.</p>
+      </div>
+    </header>
+
+    <section class="dm-card area-painel">
+      <div class="area-controles">
+        <label>Tema do site
+          <select id="opcao-tema" class="dm-input">
+            <option value="claro">Claro</option>
+            <option value="escuro">Escuro</option>
+          </select>
+        </label>
+        <label>Tamanho da tela
+          <select id="opcao-tela" class="dm-input">
+            <option value="375">Celular (375 px)</option>
+            <option value="768">Tablet (768 px)</option>
+            <option value="1280" selected>Computador (1280 px)</option>
+          </select>
+        </label>
+        <button id="btn-executar" type="button" class="dm-btn dm-btn-primario">Executar todos os testes</button>
+      </div>
+      <p id="resumo" class="area-resumo" aria-live="polite">Nenhum teste executado ainda.</p>
+      <details class="area-manual">
+        <summary>Testar manualmente</summary>
+        <ul>
+          <li><a href="/" target="_blank" rel="noopener">Abrir o site em modo de testes</a>: os botões das redes sociais abrem o simulador, onde você escolhe o nome e o e-mail. O código do cadastro por e-mail aparece no terminal do modo de testes.</li>
+          <li>Conta administradora deste banco de testes: <code id="admin-email">…</code> / senha <code id="admin-senha">…</code>.</li>
+          <li>O banco de testes é recriado do zero sempre que o modo de testes é iniciado.</li>
+        </ul>
+      </details>
+    </section>
+
+    <div class="area-grade">
+      <section aria-labelledby="titulo-lista">
+        <h2 id="titulo-lista" class="dm-titulo-secao mb-3">Testes</h2>
+        <ol id="lista-testes" class="area-lista"></ol>
+      </section>
+      <section aria-labelledby="titulo-quadro" class="area-quadro-secao">
+        <h2 id="titulo-quadro" class="dm-titulo-secao mb-3">Site durante o teste</h2>
+        <div class="area-quadro-moldura">
+          <iframe id="quadro-app" title="DailyMind em modo de testes" src="about:blank"></iframe>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="area.js"></script>
+</body>
+</html>

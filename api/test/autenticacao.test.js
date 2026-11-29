@@ -45,11 +45,17 @@ test('protege sessões e dados pessoais por usuário', async () => {
   }
 
   async function cadastrar(nome, email) {
-    const resposta = await requisitar('/usuarios/cadastro', 'POST', {
+    // Etapa 1: o cadastro só envia o código; nenhuma sessão é criada ainda.
+    const pedido = await requisitar('/usuarios/cadastro', 'POST', {
       nome,
       email,
       senha: 'senha-segura-123'
     })
+    assert.equal(pedido.status, 202)
+    assert.equal(pedido.cookie, null)
+    // Etapa 2: confirma com o código "enviado" por e-mail.
+    const { codigo } = require('../src/servicos/email').mensagensPara(email).at(-1)
+    const resposta = await requisitar('/usuarios/cadastro/confirmar', 'POST', { verificacao: pedido.corpo.verificacao, codigo })
     assert.equal(resposta.status, 201)
     assert.match(resposta.cookie, /HttpOnly/)
     assert.doesNotMatch(JSON.stringify(resposta.corpo), new RegExp(process.env.CHAVE_SESSAO))

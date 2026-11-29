@@ -448,12 +448,20 @@ body[data-tema='escuro'] .dm-btn-primario { box-shadow: none; }
   border-radius: 999px;
   background-color: var(--dm-azul-claro);
   background-image: linear-gradient(135deg, var(--dm-azul-claro), var(--dm-lilas));
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
   color: #2B2838;
+  font-size: 1rem;
   font-weight: 900;
+  line-height: 1;
   box-shadow: 0 0 0 1.5px var(--azul-borda);
   transition: box-shadow var(--transicao);
 }
 .dm-avatar-btn:hover { box-shadow: 0 0 0 3px var(--azul-borda); }
+/* Com foto definida, a inicial nunca aparece sobre a imagem. */
+.dm-avatar-btn.has-image #inicial-usuario,
+#inicial-usuario[hidden] { display: none; }
 
 .dm-chip-admin {
   display: inline-flex;
@@ -484,6 +492,12 @@ body[data-tema='escuro'] .dm-btn-primario { box-shadow: none; }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
+}
+/* Se um rótulo quebrar em duas linhas (ex.: "Occupation (optional)"), os campos continuam alinhados. */
+.dm-form-duas-colunas > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 .dm-label {
   display: block;
@@ -854,6 +868,243 @@ input[type='range']:focus-visible {
   gap: 0.35rem;
   margin-top: 1.5rem;
   color: var(--texto-suave);
+}
+
+/* Login social (Google e Outlook) */
+.dm-auth-social { margin-top: 1.5rem; }
+.dm-auth-separador {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.dm-auth-separador::before,
+.dm-auth-separador::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background-color: var(--borda);
+}
+.dm-auth-separador span {
+  flex-shrink: 0;
+  color: var(--texto-fraco);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+.dm-auth-social-botoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.dm-btn-social {
+  width: 100%;
+  border-color: var(--borda-forte);
+  background-color: var(--superficie);
+  color: var(--texto);
+}
+.dm-btn-social:hover:not(:disabled) {
+  border-color: var(--primaria);
+  background-color: var(--primaria-suave);
+}
+.dm-btn-social-icone {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+}
+
+.dm-auth-descricao {
+  margin: -0.75rem 0 1.5rem;
+  text-align: center;
+  color: var(--texto-suave);
+  font-size: 0.95rem;
+}
+/* Na conclusão do cadastro não há painel lateral: o logotipo aparece sempre. */
+.dm-auth-marca-sempre .dm-logo-img { display: block !important; }
+
+/* ---------- Identificação (pessoa autista) ---------- */
+.dm-identidade {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dm-identidade legend { margin-bottom: 0.5rem; padding: 0; }
+.dm-identidade-opcoes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.dm-identidade-opcao {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.6rem;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--raio);
+  background-color: var(--superficie);
+  color: var(--texto);
+  font-size: 0.88rem;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  transition: border-color var(--transicao), background-color var(--transicao);
+}
+.dm-identidade-opcao:hover { border-color: var(--dm-azul); }
+.dm-identidade-opcao input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.dm-identidade-opcao:has(input:checked) {
+  border-color: var(--primaria);
+  background-color: var(--primaria-suave);
+  color: var(--primaria-texto);
+}
+.dm-identidade-opcao:has(input:focus-visible) {
+  outline: 3px solid var(--foco);
+  outline-offset: 2px;
+}
+.dm-identidade-cordao {
+  margin-top: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1.5px solid var(--borda);
+  border-radius: var(--raio);
+  background-color: var(--superficie-2);
+}
+.dm-identidade-cordao-texto {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.dm-identidade-cordao-texto strong { font-size: 0.9rem; line-height: 1.35; }
+.dm-identidade-cordao-icone { width: 1.75rem; height: 1.75rem; flex-shrink: 0; }
+.dm-identidade-nota {
+  margin-top: 0.6rem;
+  color: var(--texto-fraco);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+.dm-perfil-identidade {
+  display: grid;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+/* Símbolo do infinito da neurodiversidade sobre a foto de perfil */
+.dm-avatar-envoltorio {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.dm-selo-cordao {
+  position: absolute;
+  z-index: 3;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(43, 40, 56, 0.25);
+  pointer-events: none;
+}
+.dm-selo-cordao-cabecalho {
+  right: -0.3rem;
+  bottom: -0.3rem;
+  width: 1.2rem;
+  height: 1.2rem;
+}
+.dm-selo-cordao-perfil {
+  left: 0;
+  bottom: 0;
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid var(--superficie);
+  box-sizing: content-box;
+}
+
+/* ---------- Código de verificação ---------- */
+.dm-codigo-icone {
+  display: inline-grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 0.75rem;
+  border-radius: var(--raio-lg);
+}
+.dm-codigo-email {
+  margin-top: 0.35rem;
+  overflow-wrap: anywhere;
+  color: var(--texto);
+  font-weight: 800;
+}
+.dm-codigo-form { margin-top: 1.25rem; }
+.dm-codigo-campo {
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: 900;
+  letter-spacing: 0.5em;
+  padding-left: 0.5em;
+  font-variant-numeric: tabular-nums;
+}
+.dm-codigo-campo[aria-invalid='true'] { border-color: var(--perigo); }
+.dm-codigo-erro {
+  min-height: 1.4rem;
+  margin: 0.5rem 0 0.75rem;
+  color: var(--perigo);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+/* Idioma das telas de acesso */
+.dm-auth-idioma {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 1.25rem;
+}
+.dm-auth-idioma-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.dm-auth-idioma-select {
+  min-height: 2.5rem;
+  padding: 0.4rem 2.25rem 0.4rem 0.9rem;
+  border: 1.5px solid var(--borda);
+  border-radius: 999px;
+  background-color: var(--superficie);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23857F96' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-position: right 0.8rem center;
+  background-repeat: no-repeat;
+  background-size: 1rem;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: border-color var(--transicao);
+}
+.dm-auth-idioma-select:hover { border-color: var(--dm-azul); }
+.dm-auth-idioma-select:focus-visible {
+  outline: none;
+  border-color: var(--dm-azul);
+  box-shadow: var(--anel-foco);
+}
+/* Telas estreitas: Google e Outlook lado a lado, Facebook na linha de baixo. */
+@media (max-width: 419px) {
+  .dm-auth-social-botoes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dm-auth-social-botoes > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@media (max-width: 339px) {
+  .dm-auth-social-botoes { grid-template-columns: 1fr; }
+}
+@media (max-width: 379px) {
+  .dm-identidade-opcoes { grid-template-columns: 1fr; }
 }
 
 .wellness-panel {
@@ -1546,7 +1797,9 @@ body[data-tema='escuro'] .mood-option.selected { border-color: var(--dm-verde-cl
 .profile-card { overflow: hidden; }
 .profile-banner {
   position: relative;
-  min-height: 150px;
+  /* Mesma proporção do recorte feito no editor (4:1): o que se escolhe é o que aparece. */
+  aspect-ratio: 4 / 1;
+  min-height: 0;
   overflow: hidden;
   background: linear-gradient(120deg, var(--dm-azul-claro) 0%, var(--dm-lilas) 52%, var(--dm-pessego) 100%);
   background-position: center;
@@ -1611,6 +1864,7 @@ body[data-tema='escuro'] .mood-option.selected { border-color: var(--dm-verde-cl
   color: #2B2838;
   font-size: 2.5rem;
   font-weight: 900;
+  line-height: 1;
   box-shadow: var(--sombra-1);
 }
 .profile-avatar.has-image {
@@ -1691,6 +1945,94 @@ body[data-tema='escuro'] .mood-option.selected { border-color: var(--dm-verde-cl
   border-color: var(--perigo-borda);
   background-color: var(--perigo-suave);
   color: var(--perigo);
+}
+
+/* ---------- Ajuste da foto de perfil e do banner ---------- */
+.image-editor-cabecalho { margin-bottom: 1.1rem; }
+.image-editor-area {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-lg);
+  background-color: var(--superficie-3);
+  background-image:
+    linear-gradient(45deg, var(--superficie-2) 25%, transparent 25%, transparent 75%, var(--superficie-2) 75%),
+    linear-gradient(45deg, var(--superficie-2) 25%, transparent 25%, transparent 75%, var(--superficie-2) 75%);
+  background-position: 0 0, 0.6rem 0.6rem;
+  background-size: 1.2rem 1.2rem;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.image-editor-area.is-dragging { cursor: grabbing; }
+.image-editor-area:focus-visible {
+  outline: 3px solid var(--foco);
+  outline-offset: 3px;
+  border-radius: var(--raio-lg);
+}
+.image-editor-canvas {
+  display: block;
+  touch-action: none;
+}
+.image-editor-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem 1.1rem;
+  margin-top: 0.75rem;
+  color: var(--texto-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.image-editor-legenda-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.image-editor-amostra {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 0.25rem;
+}
+.image-editor-amostra-visivel {
+  border: 2px solid var(--primaria);
+  background-color: var(--superficie);
+}
+.image-editor-amostra-cortada {
+  border: 1.5px solid var(--borda-forte);
+  background-color: rgba(30, 27, 45, 0.62);
+}
+body[data-tema='escuro'] .image-editor-amostra-cortada {
+  border-color: var(--texto-fraco);
+  background-color: rgba(30, 27, 45, 0.9);
+}
+.image-editor-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 0.6rem;
+  margin: 1.1rem 0 1.4rem;
+}
+.image-editor-zoom-btn {
+  flex-shrink: 0;
+  border: 1.5px solid var(--borda);
+  background-color: var(--superficie);
+}
+.image-editor-zoom {
+  flex: 1 1 8rem;
+  min-width: 6rem;
+  max-width: 18rem;
+}
+.image-editor-girar { flex-shrink: 0; }
+.image-editor-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 /* ---------- Configurações ---------- */
@@ -1884,6 +2226,13 @@ body[data-tema='escuro'] .settings-toggle input:checked + .settings-switch::afte
 .admin-tabela tbody tr { transition: background-color var(--transicao); }
 .admin-tabela tbody tr:hover { background-color: var(--superficie-2); }
 .admin-usuario-nome { font-weight: 800; color: var(--texto); }
+.admin-origem-icone {
+  display: inline-block;
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.4rem;
+  vertical-align: -0.15rem;
+}
 .admin-usuario-email { font-size: 0.8rem; color: var(--texto-fraco); overflow-wrap: anywhere; }
 .admin-status {
   display: inline-block;

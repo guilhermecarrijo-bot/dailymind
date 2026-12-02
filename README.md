@@ -48,7 +48,7 @@ O DailyMind oferece uma solução simples que ajuda a organizar a rotina com **l
 ### Backend (API RESTful)
 - **Node.js** — Ambiente de execução JavaScript no servidor
 - **Express.js** — Framework web minimalista para rotas e middlewares
-- **better-sqlite3** — Driver síncrono e performático para SQLite
+- **pg (node-postgres)** — Conexão com o PostgreSQL, com pool e consultas parametrizadas
 - **Helmet** — Middleware para cabeçalhos de segurança HTTP
 - **CORS** — Habilitação de Cross-Origin Resource Sharing
 - **Validator** — Lib para sanitização e validação de entradas
@@ -62,7 +62,7 @@ O DailyMind oferece uma solução simples que ajuda a organizar a rotina com **l
 - **Chart.js** — Biblioteca de gráficos para a evolução de humor e sono
 
 ### Banco de Dados
-- **SQLite** — Banco de dados leve e local (modo WAL ativo)
+- **PostgreSQL** — No Supabase em produção; no computador, um PostgreSQL local sobe sozinho (pacote `embedded-postgres`, só para desenvolvimento e testes)
 
 ---
 
@@ -71,11 +71,11 @@ O DailyMind oferece uma solução simples que ajuda a organizar a rotina com **l
 ```text
 dailymind/
 ├── api/                            # Servidor Backend em Node.js
-│   ├── db/                         # Banco de dados SQLite (criado em runtime)
-│   │   └── dailymind.db            # Arquivo da base de dados local
+│   ├── db/                         # Dados do PostgreSQL local (criado em runtime, fora do Git)
 │   ├── src/
 │   │   ├── config/
-│   │   │   └── conexaoBanco.js     # Conexão e configuração do SQLite (WAL)
+│   │   │   ├── conexaoBanco.js     # Pool de conexões do PostgreSQL (DATABASE_URL)
+│   │   │   └── esquemaPostgres.sql # Esquema do banco (fonte única)
 │   │   ├── controladores/
 │   │   │   ├── usuarioControlador.js # Cadastro, login e perfil de usuários
 │   │   │   ├── humorControlador.js   # Registro e consulta de humor
@@ -92,7 +92,8 @@ dailymind/
 │   │   ├── app.js                  # Configuração do Express e Middlewares
 │   │   └── server.js               # Inicialização da porta e servidor
 │   ├── .env                        # Variáveis de ambiente
-│   ├── iniciarBanco.js             # DDL das tabelas + dados padrão
+│   ├── scripts/                    # PostgreSQL local (npm run dev / npm test) e exportação do esquema
+│   ├── iniciarBanco.js             # Aplica o esquema + dados padrão + conta administradora
 │   └── package.json                # Dependências e scripts do Node.js
 │
 ├── frontend/                       # Interface Web (SPA)
@@ -103,6 +104,9 @@ dailymind/
 │   │   └── app.js                  # Lógica da aplicação (auth, registros, lembretes e gráficos)
 │   ├── index.html                  # Telas da aplicação (login, dashboard, gráficos, lembretes e perfil)
 │
+├── db/
+│   └── supabase_schema.sql         # Esquema para rodar no SQL Editor do Supabase
+│
 ├── doc/                            # Documentação do projeto
 │   └── descricao_projeto/          # Documentos de descrição e requisitos
 │
@@ -112,89 +116,27 @@ dailymind/
 
 ---
 
-## Modelagem do Banco de Dados (SQLite)
+## Modelagem do Banco de Dados (PostgreSQL)
 
-### Tabela `usuarios`
+O esquema completo está em `api/src/config/esquemaPostgres.sql` (fonte única). O `iniciarBanco.js` aplica esse esquema a cada início, de forma idempotente, e o mesmo conteúdo fica em `db/supabase_schema.sql` para rodar manualmente no **SQL Editor** do Supabase (gerado com `npm run esquema:exportar`; um teste automático confere que os dois estão iguais).
 
-```sql
-CREATE TABLE IF NOT EXISTS usuarios (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome            TEXT    NOT NULL,
-    email           TEXT    NOT NULL UNIQUE,
-    senha           TEXT    NOT NULL,
-    idade           INTEGER DEFAULT NULL,
-    ocupacao        TEXT    DEFAULT NULL,
-    data_cadastro   TEXT    DEFAULT (datetime('now','localtime'))
-);
-```
+| Tabela | Conteúdo |
+|---|---|
+| `usuarios` | Conta, perfil, papel (`role`), status (`ativo`), identificação e origem da conta |
+| `humor`, `sono`, `energia` | Um registro por pessoa e por dia |
+| `lembretes`, `tarefas`, `metas` | Itens de cada pessoa |
+| `sugestoes` | Catálogo global de sugestões de autocuidado |
+| `sessoes` | Sessões de login (só o resumo HMAC do token) |
+| `acessos` | Histórico de entradas, usado pelo painel administrativo |
 
-### Tabela `humor`
-
-```sql
-CREATE TABLE IF NOT EXISTS humor (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    usuario_id      INTEGER NOT NULL,
-    emoji           TEXT    NOT NULL,
-    data_registro   TEXT    DEFAULT (date('now','localtime')),
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
-);
-```
-
-### Tabela `sono`
-
-```sql
-CREATE TABLE IF NOT EXISTS sono (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    usuario_id      INTEGER NOT NULL,
-    horas_sono      REAL    NOT NULL,
-    qualidade       INTEGER DEFAULT 5,
-    data_registro   TEXT    DEFAULT (date('now','localtime')),
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
-);
-```
-
-### Tabela `energia`
-
-```sql
-CREATE TABLE IF NOT EXISTS energia (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    usuario_id      INTEGER NOT NULL,
-    nivel_energia   INTEGER NOT NULL,
-    data_registro   TEXT    DEFAULT (date('now','localtime')),
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
-);
-```
-
-### Tabela `lembretes`
-
-```sql
-CREATE TABLE IF NOT EXISTS lembretes (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    usuario_id      INTEGER NOT NULL,
-    titulo          TEXT    NOT NULL,
-    icone           TEXT    DEFAULT '📌',
-    horario         TEXT    DEFAULT NULL,
-    concluido       INTEGER DEFAULT 0,
-    data_criacao    TEXT    DEFAULT (datetime('now','localtime')),
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
-);
-```
-
-### Tabela `sugestoes`
-
-```sql
-CREATE TABLE IF NOT EXISTS sugestoes (
-    id              INTEGER PRIMARY KEY AUTOINCREMENT,
-    humor_tipo      TEXT    NOT NULL,
-    titulo          TEXT    NOT NULL,
-    descricao       TEXT    NOT NULL,
-    icone           TEXT    DEFAULT '💡'
-);
-```
+- Ids: `INTEGER GENERATED BY DEFAULT AS IDENTITY`; chaves estrangeiras com `ON DELETE CASCADE`.
+- Datas continuam em texto (`AAAA-MM-DD` ou `AAAA-MM-DD HH:MM:SS`), no fuso `FUSO_HORARIO` (padrão `America/Sao_Paulo`), como o front já espera.
+- Campos sim/não (`ativo`, `concluido`, `progresso_manual`...) continuam `INTEGER` 0/1.
+- **RLS ligado em todas as tabelas, sem políticas:** a API pública do Supabase (chaves `anon`/`authenticated`) não lê nem altera nada. A API do DailyMind conecta como dona das tabelas e tem acesso normal.
 
 ### Índices e Seed
 
-O arquivo `iniciarBanco.js` cria índices para as tabelas existentes e preenche o catálogo global `sugestoes` com 26 modelos de autocuidado (categorias `feliz`, `triste`, `ansioso`, `cansado`, `irritado`, `neutro`) quando necessário.
+O `iniciarBanco.js` cria os índices e preenche o catálogo global `sugestoes` com 26 modelos de autocuidado (categorias `feliz`, `triste`, `ansioso`, `cansado`, `irritado`, `neutro`), sem duplicar os que já existem.
 
 > **Obs.:** O módulo de **leads** (pré-cadastro da antiga landing page) permanece no código como legado (`leadControlador.js` / `leadRotas.js`), porém não faz mais parte do banco nem das rotas ativas.
 
@@ -239,16 +181,20 @@ O cadastro recebe `nome`, `email`, `senha` (8 a 128 caracteres) e, opcionalmente
     ```bash
     npm run dev
     ```
-    O comando prepara `api/.env` e gera uma chave de sessão persistente se ainda não existir. Preserve essa chave entre inicializações para que as sessões possam ser restauradas. O arquivo `.env` é ignorado pelo Git.
+    O comando prepara `api/.env` (com uma chave de sessão persistente) e, se `DATABASE_URL` estiver vazia, **sobe um PostgreSQL local sozinho**: nada precisa ser instalado. Os dados ficam em `api/db/postgres-local` (ignorado pelo Git) e continuam lá entre uma execução e outra. Na primeira vez leva alguns segundos a mais.
 
-    `api/.env.example` documenta `NODE_ENV`, `PORT`, `ORIGEM_PERMITIDA`, `CHAVE_SESSAO` e `DAILYMIND_DB_PATH`. O banco SQLite fica em `api/db/dailymind.db` por padrão; use `DAILYMIND_DB_PATH` para escolher outro caminho no servidor.
+    Para usar outro banco (por exemplo, um projeto do Supabase só para testes), preencha `DATABASE_URL` em `api/.env`. Cuidado para não apontar para o banco de produção. `api/.env.example` documenta todas as variáveis: `DATABASE_URL`, `CHAVE_SESSAO`, `ORIGEM_PERMITIDA`, `FRONTEND_ORIGIN`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `FUSO_HORARIO` etc.
 
 3. **Acesse a aplicação no navegador:**
    - **Aplicação (SPA):** [http://localhost:3000/](http://localhost:3000/)
    - **Health Check da API:** [http://localhost:3000/api/health](http://localhost:3000/api/health)
 
 ### Parar o Servidor
-- Pressione **Ctrl + C** no terminal
+- Pressione **Ctrl + C** no terminal (o PostgreSQL local também é encerrado)
+
+### Testes automatizados
+
+Na pasta `api`, execute `npm test`. O comando sobe um PostgreSQL temporário (apagado no final) e cada arquivo de teste usa um banco próprio nele. A `DATABASE_URL` do `.env` nunca é usada nos testes.
 
 ### Conta administrativa
 
@@ -261,9 +207,9 @@ A mesma conta também pode entrar pelo Google ou Outlook, desde que o provedor c
 
 Ao entrar com essa conta pela tela de login, o painel abre automaticamente. Ele mostra, para o período escolhido: usuários cadastrados e ativos, acessos, emoção mais usada, médias de sono e energia, gráficos de humor, cadastros por mês e atividade diária. A lista de usuários traz data de cadastro, último acesso, número de acessos e registros e a emoção mais usada de cada pessoa, com opções para desativar ou excluir contas. O relatório pode ser exportado em CSV.
 
-### Recursos desligados até a migração para o PostgreSQL
+### Recursos desligados por enquanto
 
-O login com redes sociais e o código de verificação por e-mail estão prontos, mas ficam **desligados** até a migração do banco de SQLite para PostgreSQL (Supabase). Enquanto isso, as telas mostram só e-mail e senha, e **Criar minha conta** cria a conta na hora. Para religar, defina no `api/.env` (ou no Render) `LOGIN_SOCIAL_ATIVO=1` e/ou `VERIFICAR_EMAIL_CADASTRO=1`. A área de testes e os testes automatizados continuam testando os dois recursos.
+O login com redes sociais e o código de verificação por e-mail estão prontos, mas ficam **desligados** até serem configurados (chaves dos provedores e SMTP). Enquanto isso, as telas mostram só e-mail e senha, e **Criar minha conta** cria a conta na hora. Para religar, defina no `api/.env` (ou no Render) `LOGIN_SOCIAL_ATIVO=1` e/ou `VERIFICAR_EMAIL_CADASTRO=1`. A área de testes e os testes automatizados continuam testando os dois recursos.
 
 ### Criar conta com e-mail e senha (código por e-mail, quando ligado)
 
@@ -291,7 +237,7 @@ Para ativar, cadastre o aplicativo em cada provedor e preencha as variáveis em 
 
 Na pasta `api`, execute `npm run testes` (ou abra `iniciar-area-de-testes.bat`) e acesse [http://127.0.0.1:3001/testes](http://127.0.0.1:3001/testes). Esse modo:
 
-- usa um banco separado (`api/db/dailymind-testes.db`), recriado do zero a cada início — o banco real nunca é aberto;
+- usa um PostgreSQL local e temporário, com um banco recriado do zero a cada início (apagado ao fechar) — o banco real (`DATABASE_URL`/Supabase) nunca é usado;
 - substitui Google, Outlook e Facebook por um simulador local, que passa pelas mesmas validações do login real, e guarda os códigos de e-mail numa caixa de saída local;
 - executa e mostra o resultado de cada teste: conta tradicional com código, e-mail repetido, código incorreto, identificação e símbolo, primeiro e segundo acesso por cada rede social, proteções do login social, ícones e funções da área administrativa, acesso de administrador por vários métodos, idiomas e layout — no tema e tamanho de tela escolhidos.
 
@@ -310,12 +256,16 @@ O projeto já inclui o blueprint `render.yaml`, que cria o Web Service apontando
    - **Build Command:** `npm ci`
    - **Start Command:** `npm start`
    - **Health Check:** `/api/health`
-   - **NODE_ENV:** `production`
-   - **CHAVE_SESSAO:** gerada automaticamente
+   - **NODE_ENV:** `production` e **FUSO_HORARIO:** `America/Sao_Paulo`
+4. Em **Environment**, preencha os valores secretos (o `render.yaml` só declara os nomes):
+   - **DATABASE_URL:** connection string do **Session pooler** do Supabase (IPv4). No Supabase: **Project Settings > Database > Connection string > Session pooler**, trocando `[YOUR-PASSWORD]` pela senha do banco;
+   - **CHAVE_SESSAO:** mínimo de 32 bytes (`node -e "console.log(require('crypto').randomBytes(48).toString('base64'))"`);
+   - **ADMIN_PASSWORD:** mínimo de 12 caracteres;
+   - **ORIGEM_PERMITIDA:** origens extras liberadas no CORS (ex.: `https://guilhermecarrijo-bot.github.io`).
 
-Também é possível criar manualmente um **New > Web Service** com as mesmas configurações e definir `CHAVE_SESSAO` em **Environment** (mínimo de 32 bytes). A URL pública do serviço é liberada no CORS automaticamente por meio da variável `RENDER_EXTERNAL_URL`.
+A cada deploy, o `npm start` roda antes o `iniciarBanco.js`, que cria ou atualiza as tabelas no Supabase. Se a `DATABASE_URL` estiver errada ou faltando, o deploy falha com uma mensagem clara nos **Logs** (a connection string nunca é mostrada). A URL pública do serviço é liberada no CORS automaticamente por meio da variável `RENDER_EXTERNAL_URL`.
 
-> **Atenção:** no plano gratuito o disco do Render é efêmero, então o arquivo SQLite é recriado a cada deploy/reinício. Para manter os dados, use um plano com **Persistent Disk** montado em `/var/data` e defina `DAILYMIND_DB_PATH=/var/data/dailymind.db`.
+Os dados ficam no Supabase, então não se perdem mais a cada deploy ou reinício do Render.
 
 ### GitHub Pages
 
@@ -330,7 +280,8 @@ O arquivo `index.html` na raiz redireciona para o aplicativo publicado no Render
 
 ## Segurança e Boas Práticas
 
-- **Prepared Statements:** Uso de consultas preparadas para prevenir SQL Injection
+- **Consultas parametrizadas:** Todo SQL usa parâmetros (`$1`, `$2`...), nunca valores concatenados, para prevenir SQL Injection
+- **Banco no Supabase:** RLS ligado em todas as tabelas (a API pública do Supabase não acessa os dados) e `DATABASE_URL` nunca registrada em log
 - **Hash de Senhas:** Senhas protegidas com scrypt e salt individual; hashes legados são atualizados no login
 - **Limite de Tentativas:** Login limitado a 10 tentativas por conta a cada 15 minutos (e 100 por IP); pedidos de código por e-mail limitados a 20 a cada 10 minutos por IP
 - **Sessões:** Token opaco em cookie HttpOnly, revogável e com expiração de sete dias

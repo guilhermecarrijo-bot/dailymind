@@ -46,6 +46,30 @@ function esquemaSql(fusoHorario) {
 const TABELAS = ['usuarios', 'humor', 'sono', 'energia', 'lembretes', 'sugestoes', 'tarefas', 'metas', 'sessoes', 'acessos']
 const ESQUEMA_DE_CONFERENCIA = 'dailymind_conferencia_esquema'
 
+// Tipos diferentes que funcionam do mesmo jeito para o DailyMind (não precisam de ajuste).
+const FAMILIAS_DE_TIPO = [
+  ['smallint', 'integer', 'bigint', 'real', 'double precision', 'numeric'],
+  ['text', 'character varying', 'character']
+]
+const mesmaFamilia = (a, b) => a === b || FAMILIAS_DE_TIPO.some(familia => familia.includes(a) && familia.includes(b))
+
+// Formato de texto de cada coluna de data/hora (é o que o código e o front esperam).
+const FORMATO_DAS_DATAS = {
+  data_registro: 'YYYY-MM-DD',
+  data_inicio: 'YYYY-MM-DD',
+  data_fim: 'YYYY-MM-DD',
+  horario: 'HH24:MI',
+  hora_deixado: 'HH24:MI'
+}
+const COLUNAS_EM_UTC = {
+  expira_em: 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"',
+  criada_em: 'YYYY-MM-DD HH24:MI:SS'
+}
+const TIPOS_DE_DATA = ['date', 'timestamp without time zone', 'timestamp with time zone']
+
+const identificador = nome => `"${String(nome).replace(/"/g, '""')}"`
+const textoSql = valor => `'${String(valor).replace(/'/g, "''")}'`
+
 async function lerColunas(tx, esquema) {
   const linhas = await tx.todos(
     `SELECT table_name, column_name, data_type, is_nullable, column_default, is_identity
@@ -84,17 +108,80 @@ async function conferirEsquema(tx, sql) {
   for (const [nome, esperada] of esperadas) {
     if (!tabelasReais.has(esperada.table_name)) continue
     const real = reais.get(nome)
-    if (!real) diferencas.push(`${nome}: a coluna não existe`)
-    else if (real.data_type !== esperada.data_type) diferencas.push(`${nome}: é "${real.data_type}", deveria ser "${esperada.data_type}"`)
+    if (!real) diferencas.push({ nome, tipo: 'falta', esperada })
+    else if (!mesmaFamilia(real.data_type, esperada.data_type)) diferencas.push({ nome, tipo: 'tipo', esperada, real })
   }
   for (const [nome, real] of reais) {
     // Coluna a mais obrigatória e sem valor padrão impede o DailyMind de gravar.
     if (!esperadas.has(nome) && real.is_nullable === 'NO' && real.column_default === null && real.is_identity !== 'YES') {
-      diferencas.push(`${nome}: coluna obrigatória que o DailyMind não conhece`)
+      diferencas.push({ nome, tipo: 'obrigatoria', real })
     }
   }
-  const ordem = nome => TABELAS.indexOf(nome.split('.')[0])
+  const ordem = diferenca => TABELAS.indexOf(diferenca.nome.split('.')[0])
   return diferencas.sort((a, b) => ordem(a) - ordem(b))
+}
+
+function descrever(diferenca) {
+  if (diferenca.tipo === 'falta') return `${diferenca.nome}: a coluna não existe`
+  if (diferenca.tipo === 'tipo') return `${diferenca.nome}: é "${diferenca.real.data_type}", deveria ser "${diferenca.esperada.data_type}"`
+  return `${diferenca.nome}: coluna obrigatória que o DailyMind não conhece`
+}
+
+// Expressão que converte o valor antigo para o tipo esperado, sem perder os dados.
+function conversao(coluna, real, esperada, fusoHorario) {
+  const c = identificador(coluna)
+  if (esperada.data_type === 'integer' && real.data_type === 'boolean') {
+    return `CASE WHEN ${c} IS NULL THEN NULL WHEN ${c} THEN 1 ELSE 0 END`
+  }
+  if (esperada.data_type === 'text' && TIPOS_DE_DATA.includes(real.data_type)) {
+    const emUtc = COLUNAS_EM_UTC[coluna]
+    const formato = emUtc || FORMATO_DAS_DATAS[coluna] || 'YYYY-MM-DD HH24:MI:SS'
+    const valor = real.data_type === 'timestamp with time zone'
+      ? `(${c} AT TIME ZONE ${textoSql(emUtc ? 'UTC' : fusoHorario)})`
+      : c
+    return `to_char(${valor}, ${textoSql(formato)})`
+  }
+  // Hora sem data (tipo TIME): o app guarda 'HH:MM'.
+  if (esperada.data_type === 'text' && real.data_type.startsWith('time ')) return `substr(${c}::text, 1, 5)`
+  if (esperada.data_type === 'text') return `${c}::text`
+  return `${c}::${esperada.data_type}`
+}
+
+// Ajusta as colunas diferentes mantendo os dados: converte o tipo, cria as que faltam e
+// deixa de exigir colunas desconhecidas. Cada ajuste é independente: se um falhar, só ele
+// fica de fora (e continua aparecendo no aviso).
+async function repararColunas(tx, diferencas, fusoHorario) {
+  const ajustadas = []
+  for (const diferenca of diferencas) {
+    const [tabela, coluna] = diferenca.nome.split('.')
+    const t = identificador(tabela)
+    const c = identificador(coluna)
+    const comandos = []
+    if (diferenca.tipo === 'falta') {
+      if (diferenca.esperada.is_identity === 'YES') continue
+      const padrao = diferenca.esperada.column_default
+      comandos.push(`ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS ${c} ${diferenca.esperada.data_type}${padrao ? ` DEFAULT ${padrao}` : ''}`)
+    } else if (diferenca.tipo === 'tipo') {
+      if (diferenca.esperada.is_identity === 'YES' || diferenca.real.is_identity === 'YES') continue
+      const padrao = diferenca.esperada.column_default
+      comandos.push(`ALTER TABLE ${t} ALTER COLUMN ${c} DROP DEFAULT`)
+      comandos.push(`ALTER TABLE ${t} ALTER COLUMN ${c} TYPE ${diferenca.esperada.data_type} USING ${conversao(coluna, diferenca.real, diferenca.esperada, fusoHorario)}`)
+      if (padrao) comandos.push(`ALTER TABLE ${t} ALTER COLUMN ${c} SET DEFAULT ${padrao}`)
+    } else {
+      comandos.push(`ALTER TABLE ${t} ALTER COLUMN ${c} DROP NOT NULL`)
+    }
+
+    await tx.consultar('SAVEPOINT reparar_coluna')
+    try {
+      for (const comando of comandos) await tx.consultar(comando)
+      await tx.consultar('RELEASE SAVEPOINT reparar_coluna')
+      ajustadas.push(diferenca)
+    } catch (erro) {
+      await tx.consultar('ROLLBACK TO SAVEPOINT reparar_coluna')
+      console.warn(`Aviso: não foi possível ajustar ${diferenca.nome}: ${erro.message}`)
+    }
+  }
+  return ajustadas
 }
 
 async function iniciarBanco() {
@@ -106,7 +193,7 @@ async function iniciarBanco() {
     await tx.consultar('SELECT pg_advisory_xact_lock(4207131)')
     const sql = esquemaSql(configuracao.fusoHorario)
     // Se o esquema falhar (por exemplo, índice numa coluna que a tabela antiga não tem),
-    // a conferência abaixo ainda roda, para o log dizer exatamente o que está diferente.
+    // as colunas são conferidas e ajustadas, e o esquema é aplicado de novo.
     let erroNoEsquema = null
     await tx.consultar('SAVEPOINT aplicar_esquema')
     try {
@@ -118,13 +205,34 @@ async function iniciarBanco() {
 
     const diferencas = await conferirEsquema(tx, sql)
     if (diferencas.length) {
-      console.error([
-        'ATENÇÃO: algumas tabelas já existiam no banco com colunas diferentes das que o DailyMind usa.',
-        'Por isso, partes do app (como o painel administrativo) podem mostrar "Erro interno do servidor".',
-        ...diferencas.map(diferenca => `  - ${diferenca}`),
-        'Para corrigir: apague essas tabelas no Supabase (SQL Editor: DROP TABLE nome_da_tabela CASCADE;)',
-        'e reinicie o serviço no Render; o DailyMind cria as tabelas de novo, já certas.'
-      ].join('\n'))
+      const ajustadas = await repararColunas(tx, diferencas, configuracao.fusoHorario)
+      if (ajustadas.length) {
+        console.log([
+          'Algumas tabelas já existiam no banco com colunas diferentes; elas foram ajustadas (os dados foram mantidos):',
+          ...ajustadas.map(diferenca => `  - ${descrever(diferenca)}`)
+        ].join('\n'))
+      }
+      if (erroNoEsquema) {
+        await tx.consultar('SAVEPOINT aplicar_esquema')
+        try {
+          await tx.consultar(sql)
+          erroNoEsquema = null
+        } catch (erro) {
+          erroNoEsquema = erro
+          await tx.consultar('ROLLBACK TO SAVEPOINT aplicar_esquema')
+        }
+      }
+
+      const restantes = ajustadas.length ? await conferirEsquema(tx, sql) : diferencas
+      if (restantes.length) {
+        console.error([
+          'ATENÇÃO: algumas colunas continuam diferentes das que o DailyMind usa e não puderam ser ajustadas.',
+          'Por isso, partes do app podem mostrar "Erro interno do servidor".',
+          ...restantes.map(diferenca => `  - ${descrever(diferenca)}`),
+          'Para corrigir: apague essas tabelas no Supabase (SQL Editor: DROP TABLE nome_da_tabela CASCADE;)',
+          'e reinicie o serviço no Render; o DailyMind cria as tabelas de novo, já certas.'
+        ].join('\n'))
+      }
     }
     if (erroNoEsquema) throw erroNoEsquema
 

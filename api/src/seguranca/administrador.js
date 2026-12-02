@@ -27,7 +27,8 @@ async function garantirAdministrador({ email = configuracao.adminEmail, senha = 
     if (existente) {
       id = existente.id
       senhaAlterada = !senhaConfereSync(senha, existente.senha)
-      await tx.executar("UPDATE usuarios SET role = 'admin', ativo = 1 WHERE id = $1", [id])
+      // "ativo" vai como parâmetro: funciona com a coluna INTEGER e também BOOLEAN.
+      await tx.executar("UPDATE usuarios SET role = 'admin', ativo = $2 WHERE id = $1", [id, 1])
       if (senhaAlterada) {
         await tx.executar('UPDATE usuarios SET senha = $1 WHERE id = $2', [hashSenhaSync(senha), id])
         // Sessões abertas com a senha antiga deixam de valer.
@@ -35,8 +36,8 @@ async function garantirAdministrador({ email = configuracao.adminEmail, senha = 
       }
     } else {
       const criado = await tx.um(
-        "INSERT INTO usuarios (nome, email, senha, ocupacao, role, ativo) VALUES ($1, $2, $3, $4, 'admin', 1) RETURNING id",
-        ['Administrador DailyMind', emailNormalizado, hashSenhaSync(senha), 'Administrador']
+        "INSERT INTO usuarios (nome, email, senha, ocupacao, role, ativo) VALUES ($1, $2, $3, $4, 'admin', $5) RETURNING id",
+        ['Administrador DailyMind', emailNormalizado, hashSenhaSync(senha), 'Administrador', 1]
       )
       id = criado.id
     }

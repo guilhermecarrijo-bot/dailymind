@@ -50,13 +50,15 @@ async function resumo(req, res) {
   if (!periodo) return periodoInvalido(res)
   const { inicio, fim } = periodo
   // As datas são texto 'AAAA-MM-DD...': os 10 primeiros caracteres são o dia.
-  const noPeriodo = coluna => `substr(${coluna}, 1, 10) BETWEEN $1 AND $2`
+  // O "::text" mantém o painel funcionando mesmo se a coluna for do tipo data no banco
+  // (por exemplo, tabela criada antes à mão no Supabase); com TEXT não muda nada.
+  const noPeriodo = coluna => `substr(${coluna}::text, 1, 10) BETWEEN $1 AND $2`
   const deUsuarioComum = `usuario_id IN (${USUARIOS_COMUNS})`
   const datas = [inicio, fim]
 
   const totais = {
     usuarios: await contar(`SELECT COUNT(*) AS total FROM (${USUARIOS_COMUNS}) AS comuns`),
-    usuarios_inativos: await contar(`SELECT COUNT(*) AS total FROM usuarios WHERE COALESCE(role, 'user') <> 'admin' AND ativo = 0`),
+    usuarios_inativos: await contar(`SELECT COUNT(*) AS total FROM usuarios WHERE COALESCE(role, 'user') <> 'admin' AND ativo::integer = 0`),
     usuarios_novos: await contar(`SELECT COUNT(*) AS total FROM usuarios WHERE COALESCE(role, 'user') <> 'admin' AND ${noPeriodo('data_cadastro')}`, datas),
     usuarios_ativos: await contar(`SELECT COUNT(DISTINCT usuario_id) AS total FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')}`, datas),
     acessos: await contar(`SELECT COUNT(*) AS total FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')}`, datas),
@@ -87,22 +89,22 @@ async function resumo(req, res) {
     return data.toISOString().slice(0, 7)
   })
   const cadastrosPorMes = new Map((await banco.todos(
-    `SELECT substr(data_cadastro, 1, 7) AS mes, COUNT(*) AS total
+    `SELECT substr(data_cadastro::text, 1, 7) AS mes, COUNT(*) AS total
      FROM usuarios
-     WHERE COALESCE(role, 'user') <> 'admin' AND substr(data_cadastro, 1, 7) BETWEEN $1 AND $2
+     WHERE COALESCE(role, 'user') <> 'admin' AND substr(data_cadastro::text, 1, 7) BETWEEN $1 AND $2
      GROUP BY 1`,
     [meses[0], mesFinal]
   )).map(linha => [linha.mes, linha.total]))
 
   const acessosPorDia = new Map((await banco.todos(
-    `SELECT substr(data_hora, 1, 10) AS dia, COUNT(*) AS acessos, COUNT(DISTINCT usuario_id) AS usuarios
+    `SELECT substr(data_hora::text, 1, 10) AS dia, COUNT(*) AS acessos, COUNT(DISTINCT usuario_id) AS usuarios
      FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')} GROUP BY 1`,
     datas
   )).map(linha => [linha.dia, linha]))
   const registrosPorDia = new Map()
   for (const tabela of ['humor', 'sono', 'energia']) {
     for (const linha of await banco.todos(
-      `SELECT substr(data_registro, 1, 10) AS dia, COUNT(*) AS total FROM ${tabela}
+      `SELECT substr(data_registro::text, 1, 10) AS dia, COUNT(*) AS total FROM ${tabela}
        WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')} GROUP BY 1`,
       datas
     )) {
@@ -160,15 +162,15 @@ async function listarUsuarios(req, res) {
   const marcadorDeslocamento = '$' + (parametros.length + 2)
   const usuarios = await banco.todos(
     `SELECT * FROM (
-       SELECT u.id, u.nome, u.email, COALESCE(u.ativo, 1) AS ativo, u.data_cadastro,
+       SELECT u.id, u.nome, u.email, COALESCE(u.ativo::integer, 1) AS ativo, u.data_cadastro::text AS data_cadastro,
          COALESCE(u.provedor_origem, 'email') AS provedor_origem,
-         (SELECT MAX(data_hora) FROM acessos WHERE usuario_id = u.id) AS ultimo_acesso,
+         (SELECT MAX(data_hora::text) FROM acessos WHERE usuario_id = u.id) AS ultimo_acesso,
          (SELECT COUNT(*) FROM acessos WHERE usuario_id = u.id) AS total_acessos,
          (SELECT COUNT(*) FROM humor WHERE usuario_id = u.id)
            + (SELECT COUNT(*) FROM sono WHERE usuario_id = u.id)
            + (SELECT COUNT(*) FROM energia WHERE usuario_id = u.id) AS total_registros,
          (SELECT ${HUMOR_NORMALIZADO} FROM humor WHERE usuario_id = u.id
-           GROUP BY 1 ORDER BY COUNT(*) DESC, MAX(data_registro) DESC LIMIT 1) AS emocao_mais_usada
+           GROUP BY 1 ORDER BY COUNT(*) DESC, MAX(data_registro::text) DESC LIMIT 1) AS emocao_mais_usada
        FROM usuarios u ${filtro}
      ) AS lista
      ORDER BY COALESCE(ultimo_acesso, data_cadastro) DESC, id DESC

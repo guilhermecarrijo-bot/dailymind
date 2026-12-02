@@ -56,7 +56,7 @@ function representarMeta(meta) {
 }
 
 // Criar meta
-function criarMeta(req, res) {
+async function criarMeta(req, res) {
   const { usuario_id, titulo, descricao, icone, data_inicio, data_fim } = req.body
 
   if (!usuario_id || typeof titulo !== 'string' || !titulo.trim() || titulo.trim().length > 200 || !data_inicio || !data_fim) {
@@ -86,11 +86,11 @@ function criarMeta(req, res) {
   const status = calcularStatus(data_inicio, data_fim)
   const progresso = calcularProgressoAutomatico(data_inicio, data_fim)
 
-  const inserir = banco.prepare(
-    'INSERT INTO metas (usuario_id, titulo, descricao, icone, data_inicio, data_fim, status, progresso) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  const meta = await banco.um(
+    `INSERT INTO metas (usuario_id, titulo, descricao, icone, data_inicio, data_fim, status, progresso)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING *`,
+    [usuario_id, titulo.trim(), descricao?.trim() || null, icone || '🎯', data_inicio, data_fim, status, progresso]
   )
-  const resultado = inserir.run(usuario_id, titulo.trim(), descricao?.trim() || null, icone || '🎯', data_inicio, data_fim, status, progresso)
-  const meta = banco.prepare('SELECT * FROM metas WHERE id = ? AND usuario_id = ?').get(resultado.lastInsertRowid, usuario_id)
 
   res.status(201).json({
     sucesso: true,
@@ -100,11 +100,11 @@ function criarMeta(req, res) {
 }
 
 // Listar metas do usuário
-function listarMetas(req, res) {
+async function listarMetas(req, res) {
   const usuario_id = req.params.usuario_id
   const { status: filtroStatus } = req.query // 'não_iniciada', 'em_andamento', 'concluida', 'todas'
 
-  const metas = banco.prepare('SELECT * FROM metas WHERE usuario_id = ? ORDER BY data_fim ASC').all(usuario_id)
+  const metas = (await banco.todos('SELECT * FROM metas WHERE usuario_id = $1 ORDER BY data_fim ASC', [usuario_id]))
     .map(representarMeta)
   const metasFiltradas = filtroStatus && filtroStatus !== 'todas'
     ? metas.filter(meta => meta.status === filtroStatus)
@@ -114,10 +114,10 @@ function listarMetas(req, res) {
 }
 
 // Obter meta por ID
-function obterMeta(req, res) {
+async function obterMeta(req, res) {
   const { id } = req.params
 
-  const meta = banco.prepare('SELECT * FROM metas WHERE id = ?').get(id)
+  const meta = await banco.um('SELECT * FROM metas WHERE id = $1', [id])
   if (!meta) {
     return res.status(404).json({ sucesso: false, mensagem: 'Meta não encontrada.' })
   }
@@ -126,7 +126,7 @@ function obterMeta(req, res) {
 }
 
 // Atualizar meta
-function atualizarMeta(req, res) {
+async function atualizarMeta(req, res) {
   const { id } = req.params
   const { titulo, descricao, icone, data_inicio, data_fim } = req.body
 
@@ -143,7 +143,7 @@ function atualizarMeta(req, res) {
     return res.status(422).json({ sucesso: false, mensagem: 'Ícone inválido.' })
   }
 
-  const meta = banco.prepare('SELECT * FROM metas WHERE id = ?').get(id)
+  const meta = await banco.um('SELECT * FROM metas WHERE id = $1', [id])
   if (!meta) {
     return res.status(404).json({ sucesso: false, mensagem: 'Meta não encontrada.' })
   }
@@ -164,18 +164,19 @@ function atualizarMeta(req, res) {
     ? meta.progresso
     : calcularProgressoAutomatico(novaDataInicio, novaDataFim)
 
-  banco.prepare(
-    'UPDATE metas SET titulo = ?, descricao = ?, icone = ?, data_inicio = ?, data_fim = ?, status = ?, progresso = ?, progresso_manual = ? WHERE id = ?'
-  ).run(
-    titulo?.trim() || meta.titulo,
-    descricao !== undefined ? descricao?.trim() || null : meta.descricao,
-    icone || meta.icone,
-    novaDataInicio,
-    novaDataFim,
-    novoStatus,
-    novoProgresso,
-    progressoManual,
-    id
+  await banco.executar(
+    'UPDATE metas SET titulo = $1, descricao = $2, icone = $3, data_inicio = $4, data_fim = $5, status = $6, progresso = $7, progresso_manual = $8 WHERE id = $9',
+    [
+      titulo?.trim() || meta.titulo,
+      descricao !== undefined ? descricao?.trim() || null : meta.descricao,
+      icone || meta.icone,
+      novaDataInicio,
+      novaDataFim,
+      novoStatus,
+      novoProgresso,
+      progressoManual,
+      id
+    ]
   )
 
   res.json({
@@ -196,7 +197,7 @@ function atualizarMeta(req, res) {
 }
 
 // Atualizar progresso manualmente (opcional)
-function atualizarProgresso(req, res) {
+async function atualizarProgresso(req, res) {
   const { id } = req.params
   const { progresso } = req.body
 
@@ -207,12 +208,12 @@ function atualizarProgresso(req, res) {
     })
   }
 
-  const meta = banco.prepare('SELECT * FROM metas WHERE id = ?').get(id)
+  const meta = await banco.um('SELECT * FROM metas WHERE id = $1', [id])
   if (!meta) {
     return res.status(404).json({ sucesso: false, mensagem: 'Meta não encontrada.' })
   }
 
-  banco.prepare('UPDATE metas SET progresso = ?, progresso_manual = 1 WHERE id = ?').run(progresso, id)
+  await banco.executar('UPDATE metas SET progresso = $1, progresso_manual = 1 WHERE id = $2', [progresso, id])
 
   res.json({
     sucesso: true,
@@ -221,41 +222,42 @@ function atualizarProgresso(req, res) {
   })
 }
 
-function concluirMeta(req, res) {
+async function concluirMeta(req, res) {
   const { id } = req.params
   const usuarioId = req.usuario.id
-  const resultado = banco.prepare(
-    "UPDATE metas SET status = 'concluida', progresso = 100, progresso_manual = 1 WHERE id = ? AND usuario_id = ?"
-  ).run(id, usuarioId)
+  const meta = await banco.um(
+    "UPDATE metas SET status = 'concluida', progresso = 100, progresso_manual = 1 WHERE id = $1 AND usuario_id = $2 RETURNING *",
+    [id, usuarioId]
+  )
 
-  if (!resultado.changes) {
-    return res.status(404).json({ sucesso: false, mensagem: 'Meta não encontrada.' })
-  }
-
-  const meta = banco.prepare('SELECT * FROM metas WHERE id = ? AND usuario_id = ?').get(id, usuarioId)
-  res.json({ sucesso: true, mensagem: 'Meta concluída!', meta: representarMeta(meta) })
-}
-
-// Remover meta
-function removerMeta(req, res) {
-  const { id } = req.params
-
-  const meta = banco.prepare('SELECT * FROM metas WHERE id = ?').get(id)
   if (!meta) {
     return res.status(404).json({ sucesso: false, mensagem: 'Meta não encontrada.' })
   }
 
-  banco.prepare('DELETE FROM metas WHERE id = ?').run(id)
+  res.json({ sucesso: true, mensagem: 'Meta concluída!', meta: representarMeta(meta) })
+}
+
+// Remover meta
+async function removerMeta(req, res) {
+  const { id } = req.params
+
+  const meta = await banco.um('SELECT * FROM metas WHERE id = $1', [id])
+  if (!meta) {
+    return res.status(404).json({ sucesso: false, mensagem: 'Meta não encontrada.' })
+  }
+
+  await banco.executar('DELETE FROM metas WHERE id = $1', [id])
   res.json({ sucesso: true, mensagem: 'Meta removida com sucesso!' })
 }
 
 // Obter metas ativas (em andamento)
-function obterMetasAtivas(req, res) {
+async function obterMetasAtivas(req, res) {
   const usuario_id = req.params.usuario_id
 
-  const metasAtualizadas = banco.prepare(
-    'SELECT * FROM metas WHERE usuario_id = ? ORDER BY data_fim ASC'
-  ).all(usuario_id).map(representarMeta)
+  const metasAtualizadas = (await banco.todos(
+    'SELECT * FROM metas WHERE usuario_id = $1 ORDER BY data_fim ASC',
+    [usuario_id]
+  )).map(representarMeta)
   const metasAtivas = metasAtualizadas.filter(meta => meta.status === 'em_andamento')
 
   res.json({
@@ -266,10 +268,10 @@ function obterMetasAtivas(req, res) {
 }
 
 // Obter estatísticas de metas
-function obterEstatisticas(req, res) {
+async function obterEstatisticas(req, res) {
   const usuario_id = req.params.usuario_id
 
-  const metas = banco.prepare('SELECT * FROM metas WHERE usuario_id = ?').all(usuario_id)
+  const metas = await banco.todos('SELECT * FROM metas WHERE usuario_id = $1', [usuario_id])
 
   const atualizada = metas.map(representarMeta)
 

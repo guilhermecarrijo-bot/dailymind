@@ -108,7 +108,7 @@ function definirProvedores() {
   return Object.fromEntries(Object.keys(reais).map(provedor => [provedor, simulado(provedor)]))
 }
 
-// Com LOGIN_SOCIAL_ATIVO desligado (até a migração para o PostgreSQL), nenhuma rede
+// Com LOGIN_SOCIAL_ATIVO desligado (padrão, até configurar as chaves), nenhuma rede
 // social é oferecida, mesmo que as chaves estejam no .env.
 const loginSocialAtivo = configuracao.recursos.loginSocial
 const provedores = Object.fromEntries(Object.entries(definirProvedores())

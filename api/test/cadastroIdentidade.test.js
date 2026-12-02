@@ -1,13 +1,11 @@
 const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
-const fs = require('node:fs')
 const http = require('node:http')
 const net = require('node:net')
-const os = require('node:os')
-const path = require('node:path')
 const { after, before, test } = require('node:test')
+const { criarBancoDeTeste } = require('./apoio/bancoDeTeste')
 
-const pastaTemporaria = fs.mkdtempSync(path.join(os.tmpdir(), 'dailymind-identidade-'))
+let bancoDeTeste
 const ADMIN_EMAIL = 'admin.identidade@dailymind-teste.com'
 const ADMIN_SENHA = 'senha-admin-de-teste-2026'
 let servidor
@@ -25,6 +23,7 @@ function portaLivre() {
 }
 
 before(async () => {
+  bancoDeTeste = await criarBancoDeTeste()
   const porta = await portaLivre()
   Object.assign(process.env, {
     NODE_ENV: 'test',
@@ -34,13 +33,13 @@ before(async () => {
     PORT: String(porta),
     URL_PUBLICA: `http://127.0.0.1:${porta}`,
     CHAVE_SESSAO: crypto.randomBytes(48).toString('base64'),
-    DAILYMIND_DB_PATH: path.join(pastaTemporaria, 'test.sqlite'),
+    DATABASE_URL: bancoDeTeste.url,
     ADMIN_EMAIL,
     ADMIN_PASSWORD: ADMIN_SENHA
   })
   const app = require('../src/app')
-  await require('../iniciarBanco')
-  banco = require('../src/config/conexaoBanco')
+  await require('../iniciarBanco').iniciarBanco()
+  banco = require('../src/repositorio')
   caixa = require('../src/servicos/email')
   servidor = http.createServer(app)
   await new Promise(resolve => servidor.listen(porta, '127.0.0.1', resolve))
@@ -49,8 +48,8 @@ before(async () => {
 
 after(async () => {
   await new Promise(resolve => servidor.close(resolve))
-  banco.close()
-  fs.rmSync(pastaTemporaria, { recursive: true, force: true })
+  await banco.encerrar()
+  await bancoDeTeste.remover()
 })
 
 async function requisitar(caminho, metodo = 'GET', corpo = null, cookie = '') {
@@ -62,7 +61,7 @@ async function requisitar(caminho, metodo = 'GET', corpo = null, cookie = '') {
   return { status: resposta.status, corpo: await resposta.json(), cookie: (resposta.headers.get('set-cookie') || '').split(';')[0] }
 }
 
-const conta = (email) => banco.prepare('SELECT * FROM usuarios WHERE email = ?').get(email)
+const conta = (email) => banco.um('SELECT * FROM usuarios WHERE email = $1', [email])
 const ultimoCodigo = (email) => caixa.mensagensPara(email).at(-1)?.codigo
 const outroCodigo = (codigo) => String((Number(codigo) + 1) % 1_000_000).padStart(6, '0')
 
@@ -90,7 +89,7 @@ test('cadastro por e-mail só cria a conta depois do código correto', async () 
   assert.equal(pedido.status, 202)
   assert.equal(pedido.corpo.pendente, true)
   assert.equal(pedido.cookie, '')
-  assert.equal(conta(email), undefined, 'a conta não pode existir antes do código')
+  assert.equal(await conta(email), undefined, 'a conta não pode existir antes do código')
   const codigo = ultimoCodigo(email)
   assert.match(codigo, /^\d{6}$/)
   assert.doesNotMatch(JSON.stringify(pedido.corpo), new RegExp(codigo), 'o código nunca volta na resposta')
@@ -98,7 +97,7 @@ test('cadastro por e-mail só cria a conta depois do código correto', async () 
   const errado = await requisitar('/usuarios/cadastro/confirmar', 'POST', { verificacao: pedido.corpo.verificacao, codigo: outroCodigo(codigo) })
   assert.equal(errado.status, 422)
   assert.equal(errado.corpo.mensagem, 'Código incorreto.')
-  assert.equal(conta(email), undefined)
+  assert.equal(await conta(email), undefined)
 
   const certo = await requisitar('/usuarios/cadastro/confirmar', 'POST', { verificacao: pedido.corpo.verificacao, codigo })
   assert.equal(certo.status, 201)
@@ -126,7 +125,7 @@ test('código errado 5 vezes expira; reenvio respeita o intervalo', async () => 
   const quinta = await requisitar('/usuarios/cadastro/confirmar', 'POST', { verificacao: pedido.corpo.verificacao, codigo: outroCodigo(codigo) })
   assert.equal(quinta.status, 410)
   assert.equal((await requisitar('/usuarios/cadastro/confirmar', 'POST', { verificacao: pedido.corpo.verificacao, codigo })).status, 410)
-  assert.equal(conta(email), undefined)
+  assert.equal(await conta(email), undefined)
 })
 
 test('identificação: símbolo só para quem se identifica como autista, e pode ser alterado no perfil', async () => {
@@ -164,7 +163,7 @@ test('primeiro acesso por rede social pede a conclusão do cadastro uma única v
     const segundo = await loginSocial(provedor, { email, nome: 'Outro Nome' })
     const depois = await requisitar('/usuarios/sessao', 'GET', null, segundo.sessao)
     assert.deepEqual([depois.corpo.usuario.cadastro_concluido, depois.corpo.usuario.nome], [1, `Apelido ${provedor}`], provedor)
-    assert.equal(banco.prepare('SELECT COUNT(*) AS n FROM usuarios WHERE email = ?').get(email).n, 1, provedor)
+    assert.equal((await banco.um('SELECT COUNT(*) AS n FROM usuarios WHERE email = $1', [email])).n, 1, provedor)
   }
 })
 

@@ -1,4 +1,6 @@
-const banco = require('./config/conexaoBanco')
+// Acesso ao banco (PostgreSQL). Todas as consultas são parametrizadas ($1, $2, ...).
+const pool = require('./config/conexaoBanco')
+const configuracao = require('./config/ambiente')
 
 const tabelas = Object.freeze({
   usuarios: {
@@ -48,18 +50,64 @@ const tabelas = Object.freeze({
   }
 })
 
-banco.pragma('foreign_keys = ON')
+// Data e hora atuais no fuso do DailyMind, no mesmo formato de texto usado nas tabelas.
+const fusoSql = configuracao.fusoHorario.replace(/'/g, "''")
+const SQL_AGORA_LOCAL = `to_char(now() AT TIME ZONE '${fusoSql}', 'YYYY-MM-DD HH24:MI:SS')`
 
+// Erros de valor (ex.: um id "abc" na URL comparado com uma coluna numérica).
+// No SQLite essas consultas simplesmente não encontravam nada; mantemos esse comportamento
+// para leituras, alterações e exclusões fora de transação.
+const ERROS_DE_VALOR = new Set(['22P02', '22003'])
+
+function criarExecutor(alvo, { estrito = false } = {}) {
+  async function consultar(sql, parametros = []) {
+    try {
+      return await alvo.query(sql, parametros)
+    } catch (erro) {
+      if (!estrito && ERROS_DE_VALOR.has(erro.code) && !/^\s*INSERT\b/i.test(sql)) {
+        return { rows: [], rowCount: 0 }
+      }
+      throw erro
+    }
+  }
+  return {
+    consultar,
+    // Primeira linha (ou undefined).
+    um: async (sql, parametros) => (await consultar(sql, parametros)).rows[0],
+    // Todas as linhas.
+    todos: async (sql, parametros) => (await consultar(sql, parametros)).rows,
+    // INSERT/UPDATE/DELETE: devolve quantas linhas foram afetadas (e as linhas do RETURNING).
+    executar: async (sql, parametros) => {
+      const resultado = await consultar(sql, parametros)
+      return { rowCount: resultado.rowCount, rows: resultado.rows }
+    }
+  }
+}
+
+const banco = criarExecutor(pool)
+
+// Executa várias consultas numa transação. O trabalho recebe um executor
+// (com consultar/um/todos/executar) ligado à mesma conexão.
+async function transacao(trabalho) {
+  const cliente = await pool.connect()
+  try {
+    await cliente.query('BEGIN')
+    const resultado = await trabalho(criarExecutor(cliente, { estrito: true }))
+    await cliente.query('COMMIT')
+    return resultado
+  } catch (erro) {
+    await cliente.query('ROLLBACK').catch(() => {})
+    throw erro
+  } finally {
+    cliente.release()
+  }
+}
+
+// ---------- CRUD genérico (com escopo por usuário) ----------
 function definicao(tabela) {
   const config = tabelas[tabela]
   if (!config) throw new Error(`Tabela não permitida: ${tabela}`)
   return config
-}
-
-function temColuna(tabela, coluna) {
-  const config = definicao(tabela)
-  if (!config.colunas.includes(coluna)) return false
-  return banco.pragma(`table_info(${tabela})`).some(item => item.name === coluna)
 }
 
 function colunasValidas(tabela, dados, incluirId = false) {
@@ -75,65 +123,82 @@ function colunasValidas(tabela, dados, incluirId = false) {
   return entradas
 }
 
-function escopoUsuario(config, usuarioId) {
-  if (!config.usuarioId) return { sql: '', parametros: [] }
+// Gera os marcadores $1, $2, ... na ordem em que os valores são adicionados.
+function marcadores() {
+  const valores = []
+  const marcar = valor => {
+    valores.push(valor)
+    return `$${valores.length}`
+  }
+  return { marcar, valores }
+}
+
+function escopoUsuario(config, usuarioId, marcar) {
+  if (!config.usuarioId) return ''
   if (usuarioId === undefined || usuarioId === null || usuarioId === '') {
     throw new Error('O usuário é obrigatório para acessar esta tabela.')
   }
-  return { sql: ' AND usuario_id = ?', parametros: [usuarioId] }
+  return ` AND usuario_id = ${marcar(usuarioId)}`
 }
 
-function criar(tabela, dados) {
+async function criar(tabela, dados) {
   const entradas = colunasValidas(tabela, dados, true)
+  const { marcar, valores } = marcadores()
   const nomes = entradas.map(([coluna]) => coluna)
-  const marcadores = nomes.map(() => '?')
-  return banco.prepare(
-    `INSERT INTO ${tabela} (${nomes.join(', ')}) VALUES (${marcadores.join(', ')})`
-  ).run(...entradas.map(([, valor]) => valor))
+  const lugares = entradas.map(([, valor]) => marcar(valor))
+  return banco.um(
+    `INSERT INTO ${tabela} (${nomes.join(', ')}) VALUES (${lugares.join(', ')}) RETURNING *`,
+    valores
+  )
 }
 
-function lerPorId(tabela, id, opcoes = {}) {
+async function lerPorId(tabela, id, opcoes = {}) {
   const config = definicao(tabela)
-  const escopo = escopoUsuario(config, opcoes.usuarioId)
-  return banco.prepare(
-    `SELECT * FROM ${tabela} WHERE ${config.id} = ?${escopo.sql}`
-  ).get(id, ...escopo.parametros)
+  const { marcar, valores } = marcadores()
+  const filtroId = `${config.id} = ${marcar(id)}`
+  const escopo = escopoUsuario(config, opcoes.usuarioId, marcar)
+  return banco.um(`SELECT * FROM ${tabela} WHERE ${filtroId}${escopo}`, valores)
 }
 
-function listar(tabela, opcoes = {}) {
+async function listar(tabela, opcoes = {}) {
   const config = definicao(tabela)
-  const escopo = escopoUsuario(config, opcoes.usuarioId)
-  return banco.prepare(`SELECT * FROM ${tabela} WHERE 1 = 1${escopo.sql}`)
-    .all(...escopo.parametros)
+  const { marcar, valores } = marcadores()
+  const escopo = escopoUsuario(config, opcoes.usuarioId, marcar)
+  return banco.todos(`SELECT * FROM ${tabela} WHERE 1 = 1${escopo}`, valores)
 }
 
-function atualizar(tabela, id, dados, opcoes = {}) {
+async function atualizar(tabela, id, dados, opcoes = {}) {
   const config = definicao(tabela)
   const entradas = colunasValidas(tabela, dados)
-  const escopo = escopoUsuario(config, opcoes.usuarioId)
-  const atribuicoes = entradas.map(([coluna]) => `${coluna} = ?`)
-  return banco.prepare(
-    `UPDATE ${tabela} SET ${atribuicoes.join(', ')} WHERE ${config.id} = ?${escopo.sql}`
-  ).run(...entradas.map(([, valor]) => valor), id, ...escopo.parametros)
+  const { marcar, valores } = marcadores()
+  const atribuicoes = entradas.map(([coluna, valor]) => `${coluna} = ${marcar(valor)}`)
+  const filtroId = `${config.id} = ${marcar(id)}`
+  const escopo = escopoUsuario(config, opcoes.usuarioId, marcar)
+  const resultado = await banco.executar(
+    `UPDATE ${tabela} SET ${atribuicoes.join(', ')} WHERE ${filtroId}${escopo}`,
+    valores
+  )
+  return resultado.rowCount
 }
 
-function excluir(tabela, id, opcoes = {}) {
+async function excluir(tabela, id, opcoes = {}) {
   const config = definicao(tabela)
-  const escopo = escopoUsuario(config, opcoes.usuarioId)
-  return banco.prepare(
-    `DELETE FROM ${tabela} WHERE ${config.id} = ?${escopo.sql}`
-  ).run(id, ...escopo.parametros)
+  const { marcar, valores } = marcadores()
+  const filtroId = `${config.id} = ${marcar(id)}`
+  const escopo = escopoUsuario(config, opcoes.usuarioId, marcar)
+  const resultado = await banco.executar(`DELETE FROM ${tabela} WHERE ${filtroId}${escopo}`, valores)
+  return resultado.rowCount
 }
 
 module.exports = {
+  ...banco,
+  transacao,
   criar,
   lerPorId,
   listar,
   atualizar,
   excluir,
   tabelas,
-  temColuna,
-  prepare: sql => banco.prepare(sql),
-  preparar: sql => banco.prepare(sql),
-  transacao: callback => banco.transaction(callback)
+  SQL_AGORA_LOCAL,
+  encerrar: () => pool.end()
 }

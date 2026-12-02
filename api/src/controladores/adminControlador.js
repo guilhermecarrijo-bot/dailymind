@@ -36,40 +36,43 @@ function periodoInvalido(res) {
   return res.status(422).json({ sucesso: false, mensagem: 'Período inválido.' })
 }
 
-function contar(sql, ...parametros) {
-  return Number(banco.prepare(sql).get(...parametros).total || 0)
+async function contar(sql, parametros = []) {
+  return Number((await banco.um(sql, parametros)).total || 0)
 }
 
-function media(sql, ...parametros) {
-  const valor = banco.prepare(sql).get(...parametros).media
+async function media(sql, parametros = []) {
+  const valor = (await banco.um(sql, parametros)).media
   return valor === null || valor === undefined ? null : Math.round(Number(valor) * 10) / 10
 }
 
-function resumo(req, res) {
+async function resumo(req, res) {
   const periodo = lerPeriodo(req.query)
   if (!periodo) return periodoInvalido(res)
   const { inicio, fim } = periodo
-  const noPeriodo = coluna => `date(${coluna}) BETWEEN date(?) AND date(?)`
+  // As datas são texto 'AAAA-MM-DD...': os 10 primeiros caracteres são o dia.
+  const noPeriodo = coluna => `substr(${coluna}, 1, 10) BETWEEN $1 AND $2`
   const deUsuarioComum = `usuario_id IN (${USUARIOS_COMUNS})`
+  const datas = [inicio, fim]
 
   const totais = {
-    usuarios: contar(`SELECT COUNT(*) AS total FROM (${USUARIOS_COMUNS})`),
-    usuarios_inativos: contar(`SELECT COUNT(*) AS total FROM usuarios WHERE COALESCE(role, 'user') <> 'admin' AND ativo = 0`),
-    usuarios_novos: contar(`SELECT COUNT(*) AS total FROM usuarios WHERE COALESCE(role, 'user') <> 'admin' AND ${noPeriodo('data_cadastro')}`, inicio, fim),
-    usuarios_ativos: contar(`SELECT COUNT(DISTINCT usuario_id) AS total FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')}`, inicio, fim),
-    acessos: contar(`SELECT COUNT(*) AS total FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')}`, inicio, fim),
-    registros_humor: contar(`SELECT COUNT(*) AS total FROM humor WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, inicio, fim),
-    registros_sono: contar(`SELECT COUNT(*) AS total FROM sono WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, inicio, fim),
-    registros_energia: contar(`SELECT COUNT(*) AS total FROM energia WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, inicio, fim),
-    media_sono: media(`SELECT AVG(horas_sono) AS media FROM sono WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, inicio, fim),
-    media_energia: media(`SELECT AVG(nivel_energia) AS media FROM energia WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, inicio, fim)
+    usuarios: await contar(`SELECT COUNT(*) AS total FROM (${USUARIOS_COMUNS}) AS comuns`),
+    usuarios_inativos: await contar(`SELECT COUNT(*) AS total FROM usuarios WHERE COALESCE(role, 'user') <> 'admin' AND ativo = 0`),
+    usuarios_novos: await contar(`SELECT COUNT(*) AS total FROM usuarios WHERE COALESCE(role, 'user') <> 'admin' AND ${noPeriodo('data_cadastro')}`, datas),
+    usuarios_ativos: await contar(`SELECT COUNT(DISTINCT usuario_id) AS total FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')}`, datas),
+    acessos: await contar(`SELECT COUNT(*) AS total FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')}`, datas),
+    registros_humor: await contar(`SELECT COUNT(*) AS total FROM humor WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, datas),
+    registros_sono: await contar(`SELECT COUNT(*) AS total FROM sono WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, datas),
+    registros_energia: await contar(`SELECT COUNT(*) AS total FROM energia WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, datas),
+    media_sono: await media(`SELECT AVG(horas_sono) AS media FROM sono WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, datas),
+    media_energia: await media(`SELECT AVG(nivel_energia) AS media FROM energia WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}`, datas)
   }
 
-  const distribuicaoHumor = banco.prepare(
+  const distribuicaoHumor = await banco.todos(
     `SELECT ${HUMOR_NORMALIZADO} AS emoji, COUNT(*) AS total, COUNT(DISTINCT usuario_id) AS usuarios
      FROM humor WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')}
-     GROUP BY 1 ORDER BY total DESC, emoji`
-  ).all(inicio, fim)
+     GROUP BY 1 ORDER BY total DESC, emoji`,
+    datas
+  )
 
   const maisUsada = distribuicaoHumor[0]
   const emocaoMaisUsada = maisUsada
@@ -83,24 +86,26 @@ function resumo(req, res) {
     data.setUTCMonth(data.getUTCMonth() - (11 - indice))
     return data.toISOString().slice(0, 7)
   })
-  const cadastrosPorMes = new Map(banco.prepare(
-    `SELECT strftime('%Y-%m', data_cadastro) AS mes, COUNT(*) AS total
+  const cadastrosPorMes = new Map((await banco.todos(
+    `SELECT substr(data_cadastro, 1, 7) AS mes, COUNT(*) AS total
      FROM usuarios
-     WHERE COALESCE(role, 'user') <> 'admin' AND strftime('%Y-%m', data_cadastro) BETWEEN ? AND ?
-     GROUP BY 1`
-  ).all(meses[0], mesFinal).map(linha => [linha.mes, linha.total]))
+     WHERE COALESCE(role, 'user') <> 'admin' AND substr(data_cadastro, 1, 7) BETWEEN $1 AND $2
+     GROUP BY 1`,
+    [meses[0], mesFinal]
+  )).map(linha => [linha.mes, linha.total]))
 
-  const porDia = (sql) => new Map(banco.prepare(sql).all(inicio, fim).map(linha => [linha.dia, linha]))
-  const acessosPorDia = porDia(
-    `SELECT date(data_hora) AS dia, COUNT(*) AS acessos, COUNT(DISTINCT usuario_id) AS usuarios
-     FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')} GROUP BY 1`
-  )
+  const acessosPorDia = new Map((await banco.todos(
+    `SELECT substr(data_hora, 1, 10) AS dia, COUNT(*) AS acessos, COUNT(DISTINCT usuario_id) AS usuarios
+     FROM acessos WHERE ${deUsuarioComum} AND ${noPeriodo('data_hora')} GROUP BY 1`,
+    datas
+  )).map(linha => [linha.dia, linha]))
   const registrosPorDia = new Map()
   for (const tabela of ['humor', 'sono', 'energia']) {
-    for (const linha of banco.prepare(
-      `SELECT date(data_registro) AS dia, COUNT(*) AS total FROM ${tabela}
-       WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')} GROUP BY 1`
-    ).all(inicio, fim)) {
+    for (const linha of await banco.todos(
+      `SELECT substr(data_registro, 1, 10) AS dia, COUNT(*) AS total FROM ${tabela}
+       WHERE ${deUsuarioComum} AND ${noPeriodo('data_registro')} GROUP BY 1`,
+      datas
+    )) {
       registrosPorDia.set(linha.dia, (registrosPorDia.get(linha.dia) || 0) + linha.total)
     }
   }
@@ -132,7 +137,7 @@ function numeroPositivo(valor, padrao) {
   return Number.isInteger(numero) && numero > 0 ? numero : padrao
 }
 
-function listarUsuarios(req, res) {
+async function listarUsuarios(req, res) {
   const limite = Math.min(numeroPositivo(req.query.limit, 10), 50)
   const pesquisa = String(req.query.search || '').trim().slice(0, 100)
 
@@ -140,29 +145,36 @@ function listarUsuarios(req, res) {
   const parametros = []
   if (pesquisa) {
     const termo = `%${pesquisa.replace(/[\\%_]/g, caractere => `\\${caractere}`)}%`
-    condicoes.push("(u.nome LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\')")
-    parametros.push(termo, termo)
+    // ILIKE: sem diferenciar maiúsculas de minúsculas, como o LIKE do SQLite.
+    parametros.push(termo)
+    condicoes.push("(u.nome ILIKE $1 ESCAPE '\\' OR u.email ILIKE $1 ESCAPE '\\')")
   }
   const filtro = `WHERE ${condicoes.join(' AND ')}`
 
-  const total = contar(`SELECT COUNT(*) AS total FROM usuarios u ${filtro}`, ...parametros)
+  const total = await contar(`SELECT COUNT(*) AS total FROM usuarios u ${filtro}`, parametros)
   const totalPaginas = Math.max(1, Math.ceil(total / limite))
   const pagina = Math.min(numeroPositivo(req.query.page, 1), totalPaginas)
 
-  const usuarios = banco.prepare(
-    `SELECT u.id, u.nome, u.email, COALESCE(u.ativo, 1) AS ativo, u.data_cadastro,
-       ${banco.temColuna('usuarios', 'provedor_origem') ? "COALESCE(u.provedor_origem, 'email')" : "'email'"} AS provedor_origem,
-       (SELECT MAX(data_hora) FROM acessos WHERE usuario_id = u.id) AS ultimo_acesso,
-       (SELECT COUNT(*) FROM acessos WHERE usuario_id = u.id) AS total_acessos,
-       (SELECT COUNT(*) FROM humor WHERE usuario_id = u.id)
-         + (SELECT COUNT(*) FROM sono WHERE usuario_id = u.id)
-         + (SELECT COUNT(*) FROM energia WHERE usuario_id = u.id) AS total_registros,
-       (SELECT ${HUMOR_NORMALIZADO} FROM humor WHERE usuario_id = u.id
-         GROUP BY 1 ORDER BY COUNT(*) DESC, MAX(data_registro) DESC LIMIT 1) AS emocao_mais_usada
-     FROM usuarios u ${filtro}
-     ORDER BY COALESCE(ultimo_acesso, u.data_cadastro) DESC, u.id DESC
-     LIMIT ? OFFSET ?`
-  ).all(...parametros, limite, (pagina - 1) * limite)
+  // A ordenação usa colunas calculadas, por isso a consulta fica dentro de outra.
+  const marcadorLimite = '$' + (parametros.length + 1)
+  const marcadorDeslocamento = '$' + (parametros.length + 2)
+  const usuarios = await banco.todos(
+    `SELECT * FROM (
+       SELECT u.id, u.nome, u.email, COALESCE(u.ativo, 1) AS ativo, u.data_cadastro,
+         COALESCE(u.provedor_origem, 'email') AS provedor_origem,
+         (SELECT MAX(data_hora) FROM acessos WHERE usuario_id = u.id) AS ultimo_acesso,
+         (SELECT COUNT(*) FROM acessos WHERE usuario_id = u.id) AS total_acessos,
+         (SELECT COUNT(*) FROM humor WHERE usuario_id = u.id)
+           + (SELECT COUNT(*) FROM sono WHERE usuario_id = u.id)
+           + (SELECT COUNT(*) FROM energia WHERE usuario_id = u.id) AS total_registros,
+         (SELECT ${HUMOR_NORMALIZADO} FROM humor WHERE usuario_id = u.id
+           GROUP BY 1 ORDER BY COUNT(*) DESC, MAX(data_registro) DESC LIMIT 1) AS emocao_mais_usada
+       FROM usuarios u ${filtro}
+     ) AS lista
+     ORDER BY COALESCE(ultimo_acesso, data_cadastro) DESC, id DESC
+     LIMIT ${marcadorLimite} OFFSET ${marcadorDeslocamento}`,
+    [...parametros, limite, (pagina - 1) * limite]
+  )
 
   return res.json({
     sucesso: true,
@@ -174,14 +186,14 @@ function listarUsuarios(req, res) {
   })
 }
 
-function buscarUsuarioGerenciavel(req, res) {
+async function buscarUsuarioGerenciavel(req, res) {
   const id = Number(req.params.id)
   if (!Number.isInteger(id) || id <= 0) {
     res.status(400).json({ sucesso: false, mensagem: 'ID de usuário inválido.' })
     return null
   }
 
-  const usuario = banco.prepare("SELECT id, COALESCE(role, 'user') AS role FROM usuarios WHERE id = ?").get(id)
+  const usuario = await banco.um("SELECT id, COALESCE(role, 'user') AS role FROM usuarios WHERE id = $1", [id])
   if (!usuario) {
     res.status(404).json({ sucesso: false, mensagem: 'Usuário não encontrado.' })
     return null
@@ -193,26 +205,26 @@ function buscarUsuarioGerenciavel(req, res) {
   return usuario
 }
 
-function atualizarStatusUsuario(req, res) {
+async function atualizarStatusUsuario(req, res) {
   if (typeof req.body?.ativo !== 'boolean') {
     return res.status(422).json({ sucesso: false, mensagem: 'Informe ao menos um campo válido para atualizar o status.' })
   }
-  const usuario = buscarUsuarioGerenciavel(req, res)
+  const usuario = await buscarUsuarioGerenciavel(req, res)
   if (!usuario) return undefined
 
-  banco.transacao(() => {
-    banco.prepare('UPDATE usuarios SET ativo = ? WHERE id = ?').run(req.body.ativo ? 1 : 0, usuario.id)
+  await banco.transacao(async (tx) => {
+    await tx.executar('UPDATE usuarios SET ativo = $1 WHERE id = $2', [req.body.ativo ? 1 : 0, usuario.id])
     // Uma conta desativada sai imediatamente de todos os dispositivos.
-    if (!req.body.ativo) banco.prepare('DELETE FROM sessoes WHERE usuario_id = ?').run(usuario.id)
-  })()
+    if (!req.body.ativo) await tx.executar('DELETE FROM sessoes WHERE usuario_id = $1', [usuario.id])
+  })
   return res.json({ sucesso: true, mensagem: 'Status do usuário atualizado.' })
 }
 
-function excluirUsuario(req, res) {
-  const usuario = buscarUsuarioGerenciavel(req, res)
+async function excluirUsuario(req, res) {
+  const usuario = await buscarUsuarioGerenciavel(req, res)
   if (!usuario) return undefined
 
-  banco.prepare('DELETE FROM usuarios WHERE id = ?').run(usuario.id)
+  await banco.executar('DELETE FROM usuarios WHERE id = $1', [usuario.id])
   return res.json({ sucesso: true, mensagem: 'Usuário removido com sucesso.' })
 }
 

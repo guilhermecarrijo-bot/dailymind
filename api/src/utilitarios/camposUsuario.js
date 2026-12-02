@@ -1,22 +1,13 @@
 // Campos de perfil acrescentados à tabela de usuários (identificação, símbolo,
 // plataforma de origem e conclusão do cadastro) e as regras de validação comuns.
-const banco = require('../repositorio')
-
-const PADROES = Object.freeze({
-  identidade_autista: 'NULL',
-  exibir_cordao: '0',
-  provedor_origem: "'email'",
-  cadastro_concluido: '1'
-})
+const COLUNAS_EXTRAS = Object.freeze(['identidade_autista', 'exibir_cordao', 'provedor_origem', 'cadastro_concluido'])
 
 const IDENTIDADES = Object.freeze(['sim', 'nao', 'nao_informar'])
 const PROVEDORES = Object.freeze(['email', 'google', 'outlook', 'facebook'])
 
-// Trecho de SELECT que funciona mesmo num banco ainda não migrado.
+// Trecho de SELECT com essas colunas (o iniciarBanco garante que todas existem).
 function camposExtrasUsuario(prefixo = '') {
-  return Object.entries(PADROES)
-    .map(([coluna, padrao]) => banco.temColuna('usuarios', coluna) ? `${prefixo}${coluna}` : `${padrao} AS ${coluna}`)
-    .join(', ')
+  return COLUNAS_EXTRAS.map(coluna => `${prefixo}${coluna}`).join(', ')
 }
 
 function normalizarUsuario(usuario) {

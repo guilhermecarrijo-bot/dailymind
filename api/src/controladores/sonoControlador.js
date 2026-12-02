@@ -1,7 +1,7 @@
 const banco = require('../repositorio')
 const { dataLocal } = require('../utilitarios/data')
 
-function registrarSono(req, res) {
+async function registrarSono(req, res) {
   const usuarioId = req.body.usuario_id || req.body.id_usuario
   const horasSono = req.body.horas_sono ?? req.body.horas_dormidas
   const qualidade = req.body.qualidade ?? 5
@@ -19,31 +19,35 @@ function registrarSono(req, res) {
   }
 
   const hoje = dataLocal()
-  const existente = banco.prepare(
-    'SELECT id FROM sono WHERE usuario_id = ? AND data_registro = ?'
-  ).get(usuarioId, hoje)
+  const existente = await banco.um(
+    'SELECT id FROM sono WHERE usuario_id = $1 AND data_registro = $2',
+    [usuarioId, hoje]
+  )
 
   if (existente) {
-    banco.prepare('UPDATE sono SET horas_sono = ?, qualidade = ? WHERE id = ?').run(horasSono, qualidade, existente.id)
+    await banco.executar('UPDATE sono SET horas_sono = $1, qualidade = $2 WHERE id = $3', [horasSono, qualidade, existente.id])
     return res.json({ sucesso: true, mensagem: 'Sono atualizado!' })
   }
 
-  const inserir = banco.prepare('INSERT INTO sono (usuario_id, horas_sono, qualidade, data_registro) VALUES (?, ?, ?, ?)')
-  const resultado = inserir.run(usuarioId, horasSono, qualidade, hoje)
+  const inserido = await banco.um(
+    'INSERT INTO sono (usuario_id, horas_sono, qualidade, data_registro) VALUES ($1, $2, $3, $4) RETURNING id',
+    [usuarioId, horasSono, qualidade, hoje]
+  )
 
-  res.status(201).json({ sucesso: true, mensagem: 'Sono registrado!', id_sono: resultado.lastInsertRowid })
+  res.status(201).json({ sucesso: true, mensagem: 'Sono registrado!', id_sono: inserido.id })
 }
 
-function listarSono(req, res) {
+async function listarSono(req, res) {
   const usuarioId = req.params.usuario_id || req.params.id_usuario
-  const registros = banco.prepare(
-    'SELECT * FROM sono WHERE usuario_id = ? ORDER BY data_registro DESC LIMIT 30'
-  ).all(usuarioId)
+  const registros = await banco.todos(
+    'SELECT * FROM sono WHERE usuario_id = $1 ORDER BY data_registro DESC LIMIT 30',
+    [usuarioId]
+  )
 
   res.json({ sucesso: true, dados: registros })
 }
 
-function editarSono(req, res) {
+async function editarSono(req, res) {
   const usuarioId = req.body.usuario_id || req.body.id_usuario
   const horasSono = req.body.horas_sono ?? req.body.horas_dormidas
   const qualidade = req.body.qualidade ?? 5
@@ -60,33 +64,36 @@ function editarSono(req, res) {
     return res.status(422).json({ sucesso: false, mensagem: 'Qualidade deve ser entre 1 e 5.' })
   }
 
-  const resultado = banco.prepare('UPDATE sono SET horas_sono = ?, qualidade = ? WHERE id = ? AND usuario_id = ?')
-    .run(horasSono, qualidade, req.params.id, usuarioId)
+  const resultado = await banco.executar(
+    'UPDATE sono SET horas_sono = $1, qualidade = $2 WHERE id = $3 AND usuario_id = $4',
+    [horasSono, qualidade, req.params.id, usuarioId]
+  )
 
-  if (!resultado.changes) {
+  if (!resultado.rowCount) {
     return res.status(404).json({ sucesso: false, mensagem: 'Registro de sono não encontrado.' })
   }
 
-  const registro = banco.prepare('SELECT * FROM sono WHERE id = ?').get(req.params.id)
+  const registro = await banco.um('SELECT * FROM sono WHERE id = $1', [req.params.id])
   res.json({ sucesso: true, mensagem: 'Sono atualizado!', sono: registro })
 }
 
-function removerSono(req, res) {
+async function removerSono(req, res) {
   const usuarioId = req.body.usuario_id || req.body.id_usuario || req.query.usuario_id || req.query.id_usuario
-  const resultado = banco.prepare('DELETE FROM sono WHERE id = ? AND usuario_id = ?').run(req.params.id, usuarioId)
-  if (!resultado.changes) {
+  const resultado = await banco.executar('DELETE FROM sono WHERE id = $1 AND usuario_id = $2', [req.params.id, usuarioId])
+  if (!resultado.rowCount) {
     return res.status(404).json({ sucesso: false, mensagem: 'Registro de sono não encontrado.' })
   }
   res.json({ sucesso: true, mensagem: 'Sono removido!' })
 }
 
-function obterSonoHoje(req, res) {
+async function obterSonoHoje(req, res) {
   const usuarioId = req.params.usuario_id || req.params.id_usuario
   const hoje = dataLocal()
 
-  const registro = banco.prepare(
-    'SELECT * FROM sono WHERE usuario_id = ? AND data_registro = ?'
-  ).get(usuarioId, hoje)
+  const registro = await banco.um(
+    'SELECT * FROM sono WHERE usuario_id = $1 AND data_registro = $2',
+    [usuarioId, hoje]
+  )
 
   res.json({ sucesso: true, dado: registro || null })
 }

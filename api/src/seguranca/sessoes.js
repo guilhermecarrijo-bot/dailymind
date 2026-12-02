@@ -21,15 +21,16 @@ function definirCookie(res, valor, maxAge) {
   })
 }
 
-function criarSessao(usuarioId, res) {
+// "executor" permite criar a sessão dentro de uma transação (banco.transacao).
+async function criarSessao(usuarioId, res, executor = banco) {
   const id = crypto.randomUUID()
   const token = crypto.randomBytes(32).toString('base64url')
   const expiraEm = new Date(Date.now() + DURACAO_SESSAO_MS).toISOString()
 
-  banco.prepare('INSERT INTO sessoes (id, usuario_id, token_hash, expira_em) VALUES (?, ?, ?, ?)')
-    .run(id, usuarioId, resumirToken(token), expiraEm)
+  await executor.executar('INSERT INTO sessoes (id, usuario_id, token_hash, expira_em) VALUES ($1, $2, $3, $4)',
+    [id, usuarioId, resumirToken(token), expiraEm])
 
-  banco.prepare('INSERT INTO acessos (usuario_id) VALUES (?)').run(usuarioId)
+  await executor.executar('INSERT INTO acessos (usuario_id) VALUES ($1)', [usuarioId])
   definirCookie(res, `${id}.${token}`, DURACAO_SESSAO_MS)
 }
 
@@ -43,7 +44,7 @@ function lerCookie(req) {
   return cookie ? cookie.slice(NOME_COOKIE.length + 1) : null
 }
 
-function autenticar(req, res, next, responderSemSessao) {
+async function autenticar(req, res, next, responderSemSessao) {
   const valor = lerCookie(req)
   const separador = valor ? valor.indexOf('.') : -1
   if (separador < 1) {
@@ -52,23 +53,17 @@ function autenticar(req, res, next, responderSemSessao) {
 
   const idSessao = valor.slice(0, separador)
   const token = valor.slice(separador + 1)
-  const temRole = banco.temColuna('usuarios', 'role')
-  const roleColuna = temRole ? 'usuarios.role' : "'user' AS role"
-  const ativoColuna = banco.temColuna('usuarios', 'ativo') ? 'usuarios.ativo' : '1 AS ativo'
-  const sessao = banco.prepare(
+  const sessao = await banco.um(
     `SELECT sessoes.id AS sessao_id, sessoes.token_hash, usuarios.id, usuarios.nome, usuarios.email,
       usuarios.idade, usuarios.ocupacao, usuarios.bio, usuarios.foto_perfil, usuarios.banner_perfil,
-      ${roleColuna}, ${ativoColuna}, ${camposExtrasUsuario('usuarios.')}
+      usuarios.role, usuarios.ativo, ${camposExtrasUsuario('usuarios.')}
      FROM sessoes JOIN usuarios ON usuarios.id = sessoes.usuario_id
-     WHERE sessoes.id = ? AND sessoes.expira_em > ?`
-  ).get(idSessao, new Date().toISOString())
+     WHERE sessoes.id = $1 AND sessoes.expira_em > $2`,
+    [idSessao, new Date().toISOString()]
+  )
 
   if (!sessao) {
     return responderSemSessao('Sessão inválida ou expirada.')
-  }
-
-  if (!temRole && sessao.email.toLowerCase() === configuracao.adminEmail.toLowerCase()) {
-    sessao.role = 'admin'
   }
 
   if (Number(sessao.ativo) === 0) {
@@ -103,18 +98,19 @@ function extrasDoUsuario(sessao) {
   return { identidade_autista, exibir_cordao, provedor_origem, cadastro_concluido }
 }
 
+// Middlewares assíncronos: um erro do banco vai para o tratador de erros do Express.
 function exigirAutenticacao(req, res, next) {
-  return autenticar(req, res, next, mensagem => res.status(401).json({ sucesso: false, mensagem }))
+  autenticar(req, res, next, mensagem => res.status(401).json({ sucesso: false, mensagem })).catch(next)
 }
 
 // Usada na consulta de sessão ao abrir o app: não estar logado é uma resposta
 // normal (200), e não um erro 401 registrado no console do navegador.
 function verificarSessao(req, res, next) {
-  return autenticar(req, res, next, () => res.json({ sucesso: false, usuario: null }))
+  autenticar(req, res, next, () => res.json({ sucesso: false, usuario: null })).catch(next)
 }
 
-function encerrarSessao(req, res) {
-  if (req.sessaoId) banco.prepare('DELETE FROM sessoes WHERE id = ?').run(req.sessaoId)
+async function encerrarSessao(req, res) {
+  if (req.sessaoId) await banco.executar('DELETE FROM sessoes WHERE id = $1', [req.sessaoId])
   limparCookie(res)
 }
 

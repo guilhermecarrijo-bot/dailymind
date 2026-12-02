@@ -1056,7 +1056,7 @@ function fecharAvisoEmailCadastrado() {
 // O servidor conduz o fluxo do provedor e volta ao app com ?acesso=ok|erro.
 // Quais provedores têm credenciais no servidor (null enquanto não se sabe).
 // Os botões de redes sociais só aparecem se o login social estiver ligado no servidor
-// (LOGIN_SOCIAL_ATIVO; desligado até a migração para o PostgreSQL).
+// (LOGIN_SOCIAL_ATIVO; desligado por padrão).
 let provedoresAtivos = null
 fetch(`${URL_API}/auth/provedores`, { credentials: 'include' })
   .then(resposta => resposta.ok ? resposta.json() : null)

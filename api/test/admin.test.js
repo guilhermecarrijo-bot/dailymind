@@ -1,32 +1,35 @@
 const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
-const fs = require('node:fs')
 const http = require('node:http')
-const os = require('node:os')
-const path = require('node:path')
-const { after, test } = require('node:test')
+const { after, before, test } = require('node:test')
+const { criarBancoDeTeste } = require('./apoio/bancoDeTeste')
 
-const pastaTemporaria = fs.mkdtempSync(path.join(os.tmpdir(), 'dailymind-admin-'))
 const EMAIL_ADMIN = 'administrador@teste.dailymind'
 const SENHA_ADMIN = 'senha-admin-teste-123'
-process.env.NODE_ENV = 'test'
-process.env.CHAVE_SESSAO = crypto.randomBytes(48).toString('base64')
-process.env.DAILYMIND_DB_PATH = path.join(pastaTemporaria, 'test.sqlite')
-process.env.ADMIN_EMAIL = EMAIL_ADMIN
-process.env.ADMIN_PASSWORD = SENHA_ADMIN
+let bancoDeTeste, banco, garantirAdministrador, dataLocal, servidor
 
-const app = require('../src/app')
-require('../iniciarBanco')
-const banco = require('../src/config/conexaoBanco')
-const { garantirAdministrador } = require('../src/seguranca/administrador')
-const { dataLocal } = require('../src/utilitarios/data')
-const servidor = http.createServer(app)
-const servidorPronto = new Promise(resolve => servidor.listen(0, '127.0.0.1', resolve))
+before(async () => {
+  bancoDeTeste = await criarBancoDeTeste()
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    CHAVE_SESSAO: crypto.randomBytes(48).toString('base64'),
+    DATABASE_URL: bancoDeTeste.url,
+    ADMIN_EMAIL: EMAIL_ADMIN,
+    ADMIN_PASSWORD: SENHA_ADMIN
+  })
+  const app = require('../src/app')
+  await require('../iniciarBanco').iniciarBanco()
+  banco = require('../src/repositorio')
+  ;({ garantirAdministrador } = require('../src/seguranca/administrador'))
+  ;({ dataLocal } = require('../src/utilitarios/data'))
+  servidor = http.createServer(app)
+  await new Promise(resolve => servidor.listen(0, '127.0.0.1', resolve))
+})
 
 after(async () => {
   await new Promise(resolve => servidor.close(resolve))
-  banco.close()
-  fs.rmSync(pastaTemporaria, { recursive: true, force: true })
+  await banco.encerrar()
+  await bancoDeTeste.remover()
 })
 
 async function requisitar(caminho, metodo = 'GET', corpo = null, cookie = '') {
@@ -45,7 +48,7 @@ async function requisitar(caminho, metodo = 'GET', corpo = null, cookie = '') {
 const entrar = (email, senha) => requisitar('/usuarios/login', 'POST', { email, senha })
 
 // Cadastro em duas etapas: pede o código e confirma com o código "enviado" por e-mail.
-// Verificação por e-mail desligada (padrão até a migração): a conta é criada na hora.
+// Verificação por e-mail desligada (padrão): a conta é criada na hora.
 async function cadastrarConfirmado(dados) {
   const resposta = await requisitar('/usuarios/cadastro', 'POST', dados)
   assert.equal(resposta.status, 201)
@@ -53,7 +56,6 @@ async function cadastrarConfirmado(dados) {
 }
 
 test('área administrativa: login próprio, estatísticas e gestão de usuários', async () => {
-  await servidorPronto
   const hoje = dataLocal()
 
   const admin = await entrar(EMAIL_ADMIN, SENHA_ADMIN)
@@ -69,12 +71,12 @@ test('área administrativa: login próprio, estatísticas e gestão de usuários
   assert.equal((await entrar('ana@example.com', 'senha-segura-123')).status, 200)
 
   // Humor salvo por nome (formato antigo) e por emoji conta como a mesma emoção.
-  const inserirHumor = banco.prepare('INSERT INTO humor (usuario_id, emoji, data_registro) VALUES (?, ?, ?)')
-  inserirHumor.run(ana.corpo.usuario.id, '😊', hoje)
-  inserirHumor.run(bruno.corpo.usuario.id, 'feliz', hoje)
-  inserirHumor.run(bruno.corpo.usuario.id, '😰', hoje)
-  banco.prepare('INSERT INTO sono (usuario_id, horas_sono, qualidade, data_registro) VALUES (?, ?, ?, ?)').run(ana.corpo.usuario.id, 7, 4, hoje)
-  banco.prepare('INSERT INTO energia (usuario_id, nivel_energia, data_registro) VALUES (?, ?, ?)').run(ana.corpo.usuario.id, 8, hoje)
+  const inserirHumor = (usuarioId, emoji) => banco.executar('INSERT INTO humor (usuario_id, emoji, data_registro) VALUES ($1, $2, $3)', [usuarioId, emoji, hoje])
+  await inserirHumor(ana.corpo.usuario.id, '😊')
+  await inserirHumor(bruno.corpo.usuario.id, 'feliz')
+  await inserirHumor(bruno.corpo.usuario.id, '😰')
+  await banco.executar('INSERT INTO sono (usuario_id, horas_sono, qualidade, data_registro) VALUES ($1, $2, $3, $4)', [ana.corpo.usuario.id, 7, 4, hoje])
+  await banco.executar('INSERT INTO energia (usuario_id, nivel_energia, data_registro) VALUES ($1, $2, $3)', [ana.corpo.usuario.id, 8, hoje])
 
   assert.equal((await requisitar('/admin/resumo', 'GET', null, ana.cookie)).status, 403)
   assert.equal((await requisitar('/admin/resumo')).status, 401)
@@ -132,9 +134,9 @@ test('área administrativa: login próprio, estatísticas e gestão de usuários
 
   // Trocar a senha no ambiente invalida a antiga e as sessões abertas;
   // qualquer outra conta com papel de admin perde o acesso.
-  banco.prepare("UPDATE usuarios SET role = 'admin' WHERE id = ?").run(ana.corpo.usuario.id)
+  await banco.executar("UPDATE usuarios SET role = 'admin' WHERE id = $1", [ana.corpo.usuario.id])
   const novaSenha = 'nova-senha-admin-456'
-  const resultado = garantirAdministrador({ email: EMAIL_ADMIN, senha: novaSenha })
+  const resultado = await garantirAdministrador({ email: EMAIL_ADMIN, senha: novaSenha })
   assert.equal(resultado.senhaAlterada, true)
   assert.equal(resultado.rebaixadas, 1)
   assert.equal((await requisitar('/admin/resumo', 'GET', null, admin.cookie)).status, 401)
@@ -142,6 +144,6 @@ test('área administrativa: login próprio, estatísticas e gestão de usuários
   assert.equal((await entrar(EMAIL_ADMIN, novaSenha)).status, 200)
   assert.equal((await entrar('ana@example.com', 'senha-segura-123')).corpo.usuario.role, 'user')
 
-  assert.equal(garantirAdministrador({ email: EMAIL_ADMIN, senha: 'curta' }).configurado, false)
-  assert.equal(garantirAdministrador({ email: EMAIL_ADMIN, senha: novaSenha }).senhaAlterada, false)
+  assert.equal((await garantirAdministrador({ email: EMAIL_ADMIN, senha: 'curta' })).configurado, false)
+  assert.equal((await garantirAdministrador({ email: EMAIL_ADMIN, senha: novaSenha })).senhaAlterada, false)
 })

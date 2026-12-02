@@ -43,6 +43,60 @@ function esquemaSql(fusoHorario) {
   return sql.split(FUSO_DO_ARQUIVO).join(`'${String(fusoHorario).replace(/'/g, "''")}'`)
 }
 
+const TABELAS = ['usuarios', 'humor', 'sono', 'energia', 'lembretes', 'sugestoes', 'tarefas', 'metas', 'sessoes', 'acessos']
+const ESQUEMA_DE_CONFERENCIA = 'dailymind_conferencia_esquema'
+
+async function lerColunas(tx, esquema) {
+  const linhas = await tx.todos(
+    `SELECT table_name, column_name, data_type, is_nullable, column_default, is_identity
+     FROM information_schema.columns
+     WHERE table_schema = $1 AND table_name = ANY($2::text[])`,
+    [esquema, TABELAS]
+  )
+  const colunas = new Map()
+  for (const linha of linhas) colunas.set(`${linha.table_name}.${linha.column_name}`, linha)
+  return colunas
+}
+
+// "CREATE TABLE IF NOT EXISTS" não mexe em tabelas que já existiam. Se alguma foi criada
+// antes por fora (por exemplo, à mão no Supabase) com colunas diferentes, partes do app
+// quebram com "Erro interno do servidor". Esta conferência cria o esquema esperado num
+// esquema temporário (desfeito em seguida), compara as colunas e devolve as diferenças.
+async function conferirEsquema(tx, sql) {
+  await tx.consultar('SAVEPOINT conferencia_esquema')
+  let esperadas
+  try {
+    await tx.consultar(`CREATE SCHEMA ${ESQUEMA_DE_CONFERENCIA}`)
+    await tx.consultar(`SET LOCAL search_path TO ${ESQUEMA_DE_CONFERENCIA}`)
+    await tx.consultar(sql)
+    esperadas = await lerColunas(tx, ESQUEMA_DE_CONFERENCIA)
+  } catch (erro) {
+    console.warn('Aviso: não foi possível conferir as colunas das tabelas:', erro.message)
+    return []
+  } finally {
+    await tx.consultar('ROLLBACK TO SAVEPOINT conferencia_esquema')
+  }
+
+  const reais = await lerColunas(tx, (await tx.um('SELECT current_schema() AS esquema')).esquema)
+  // Tabelas que ainda não existem não entram: o esquema as cria do jeito certo.
+  const tabelasReais = new Set([...reais.values()].map(coluna => coluna.table_name))
+  const diferencas = []
+  for (const [nome, esperada] of esperadas) {
+    if (!tabelasReais.has(esperada.table_name)) continue
+    const real = reais.get(nome)
+    if (!real) diferencas.push(`${nome}: a coluna não existe`)
+    else if (real.data_type !== esperada.data_type) diferencas.push(`${nome}: é "${real.data_type}", deveria ser "${esperada.data_type}"`)
+  }
+  for (const [nome, real] of reais) {
+    // Coluna a mais obrigatória e sem valor padrão impede o DailyMind de gravar.
+    if (!esperadas.has(nome) && real.is_nullable === 'NO' && real.column_default === null && real.is_identity !== 'YES') {
+      diferencas.push(`${nome}: coluna obrigatória que o DailyMind não conhece`)
+    }
+  }
+  const ordem = nome => TABELAS.indexOf(nome.split('.')[0])
+  return diferencas.sort((a, b) => ordem(a) - ordem(b))
+}
+
 async function iniciarBanco() {
   const configuracao = require('./src/config/ambiente')
   const banco = require('./src/repositorio')
@@ -50,7 +104,29 @@ async function iniciarBanco() {
   await banco.transacao(async (tx) => {
     // Evita que dois processos preparem o banco ao mesmo tempo.
     await tx.consultar('SELECT pg_advisory_xact_lock(4207131)')
-    await tx.consultar(esquemaSql(configuracao.fusoHorario))
+    const sql = esquemaSql(configuracao.fusoHorario)
+    // Se o esquema falhar (por exemplo, índice numa coluna que a tabela antiga não tem),
+    // a conferência abaixo ainda roda, para o log dizer exatamente o que está diferente.
+    let erroNoEsquema = null
+    await tx.consultar('SAVEPOINT aplicar_esquema')
+    try {
+      await tx.consultar(sql)
+    } catch (erro) {
+      erroNoEsquema = erro
+      await tx.consultar('ROLLBACK TO SAVEPOINT aplicar_esquema')
+    }
+
+    const diferencas = await conferirEsquema(tx, sql)
+    if (diferencas.length) {
+      console.error([
+        'ATENÇÃO: algumas tabelas já existiam no banco com colunas diferentes das que o DailyMind usa.',
+        'Por isso, partes do app (como o painel administrativo) podem mostrar "Erro interno do servidor".',
+        ...diferencas.map(diferenca => `  - ${diferenca}`),
+        'Para corrigir: apague essas tabelas no Supabase (SQL Editor: DROP TABLE nome_da_tabela CASCADE;)',
+        'e reinicie o serviço no Render; o DailyMind cria as tabelas de novo, já certas.'
+      ].join('\n'))
+    }
+    if (erroNoEsquema) throw erroNoEsquema
 
     let inseridas = 0
     for (const [humor, titulo, descricao, icone] of SUGESTOES_PADRAO) {

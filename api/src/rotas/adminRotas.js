@@ -8,6 +8,8 @@ const {
 } = require('../controladores/adminControlador')
 
 const rotas = Router()
+// Express 4 não captura erros de funções assíncronas: eles vão para o tratador de erros.
+const assincrono = controlador => (req, res, next) => Promise.resolve(controlador(req, res, next)).catch(next)
 const limitesPorIp = new Map()
 
 function aplicarRateLimit(req, res, next) {
@@ -37,9 +39,9 @@ rotas.use(exigirAutenticacao)
 rotas.use(aplicarRateLimit)
 rotas.use(requerAdmin)
 
-rotas.get('/resumo', resumo)
-rotas.get('/usuarios', listarUsuarios)
-rotas.put('/usuarios/:id/status', atualizarStatusUsuario)
-rotas.delete('/usuarios/:id', excluirUsuario)
+rotas.get('/resumo', assincrono(resumo))
+rotas.get('/usuarios', assincrono(listarUsuarios))
+rotas.put('/usuarios/:id/status', assincrono(atualizarStatusUsuario))
+rotas.delete('/usuarios/:id', assincrono(excluirUsuario))
 
 module.exports = rotas

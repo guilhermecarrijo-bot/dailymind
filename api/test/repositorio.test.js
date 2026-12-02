@@ -1,32 +1,34 @@
 const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
-const fs = require('node:fs')
-const os = require('node:os')
-const path = require('node:path')
-const { after, test } = require('node:test')
+const { after, before, test } = require('node:test')
+const { criarBancoDeTeste } = require('./apoio/bancoDeTeste')
 
-const pastaTemporaria = fs.mkdtempSync(path.join(os.tmpdir(), 'dailymind-repositorio-'))
-process.env.NODE_ENV = 'test'
-process.env.CHAVE_SESSAO = crypto.randomBytes(48).toString('base64')
-process.env.DAILYMIND_DB_PATH = path.join(pastaTemporaria, 'test.sqlite')
+let bancoDeTeste, repositorio
 
-const repositorio = require('../src/repositorio')
-const inicializacaoBanco = require('../iniciarBanco')
-const banco = require('../src/config/conexaoBanco')
+before(async () => {
+  bancoDeTeste = await criarBancoDeTeste()
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    CHAVE_SESSAO: crypto.randomBytes(48).toString('base64'),
+    DATABASE_URL: bancoDeTeste.url
+  })
+  await require('../iniciarBanco').iniciarBanco()
+  repositorio = require('../src/repositorio')
+})
 
-after(() => {
-  banco.close()
-  fs.rmSync(pastaTemporaria, { recursive: true, force: true })
+after(async () => {
+  await repositorio.encerrar()
+  await bancoDeTeste.remover()
 })
 
 test('oferece CRUD parametrizado para as nove tabelas existentes', async () => {
-  await inicializacaoBanco
-  const usuario = repositorio.criar('usuarios', {
+  const usuario = await repositorio.criar('usuarios', {
     nome: 'Pessoa de Teste',
     email: 'repositorio@example.com',
     senha: 'scrypt$teste'
   })
-  const usuarioId = Number(usuario.lastInsertRowid)
+  const usuarioId = usuario.id
+  assert.equal(typeof usuarioId, 'number')
   const data = '2026-11-23'
   const registros = [
     ['sessoes', { id: 'sessao-teste', usuario_id: usuarioId, token_hash: 'a'.repeat(64), expira_em: '2026-11-30T00:00:00.000Z' }, { expira_em: '2026-12-01T00:00:00.000Z' }],
@@ -40,28 +42,38 @@ test('oferece CRUD parametrizado para as nove tabelas existentes', async () => {
   ]
 
   for (const [tabela, dados, alteracoes] of registros) {
-    const inserido = repositorio.criar(tabela, dados)
-    const id = tabela === 'sessoes' ? dados.id : Number(inserido.lastInsertRowid)
+    const inserido = await repositorio.criar(tabela, dados)
+    const id = inserido.id
     const opcoes = repositorio.tabelas[tabela].usuarioId ? { usuarioId } : {}
 
-    assert.ok(repositorio.lerPorId(tabela, id, opcoes))
-    assert.equal(repositorio.listar(tabela, opcoes).some(item => item.id === id), true)
-    assert.equal(repositorio.atualizar(tabela, id, alteracoes, opcoes).changes, 1)
-    assert.equal(repositorio.lerPorId(tabela, id, opcoes)[Object.keys(alteracoes)[0]], Object.values(alteracoes)[0])
-    assert.equal(repositorio.excluir(tabela, id, opcoes).changes, 1)
-    assert.equal(repositorio.lerPorId(tabela, id, opcoes), undefined)
+    assert.ok(await repositorio.lerPorId(tabela, id, opcoes), tabela)
+    assert.equal((await repositorio.listar(tabela, opcoes)).some(item => item.id === id), true, tabela)
+    assert.equal(await repositorio.atualizar(tabela, id, alteracoes, opcoes), 1, tabela)
+    assert.equal((await repositorio.lerPorId(tabela, id, opcoes))[Object.keys(alteracoes)[0]], Object.values(alteracoes)[0], tabela)
+    assert.equal(await repositorio.excluir(tabela, id, opcoes), 1, tabela)
+    assert.equal(await repositorio.lerPorId(tabela, id, opcoes), undefined, tabela)
   }
 
-  assert.equal(repositorio.atualizar('usuarios', usuarioId, { nome: 'Nome Atualizado' }).changes, 1)
-  assert.equal(repositorio.lerPorId('usuarios', usuarioId).nome, 'Nome Atualizado')
-  assert.equal(repositorio.excluir('usuarios', usuarioId).changes, 1)
-  assert.equal(banco.pragma('foreign_keys', { simple: true }), 1)
-  assert.throws(() => repositorio.criar('humor', { usuario_id: 999999, emoji: 'feliz' }))
+  assert.equal(await repositorio.atualizar('usuarios', usuarioId, { nome: 'Nome Atualizado' }), 1)
+  assert.equal((await repositorio.lerPorId('usuarios', usuarioId)).nome, 'Nome Atualizado')
+  assert.equal(await repositorio.excluir('usuarios', usuarioId), 1)
+  // Chave estrangeira: não existe registro de humor para um usuário inexistente.
+  await assert.rejects(() => repositorio.criar('humor', { usuario_id: 999999, emoji: 'feliz' }), { code: '23503' })
 })
 
 test('não permite consulta ou alteração sem escopo do usuário', async () => {
-  await inicializacaoBanco
-  assert.throws(() => repositorio.listar('tarefas'), /usuário é obrigatório/i)
-  assert.throws(() => repositorio.lerPorId('metas', 1), /usuário é obrigatório/i)
-  assert.throws(() => repositorio.criar('usuarios', { nome: 'x', email: 'x@example.com', senha: 'x', desconhecida: true }), /coluna não permitida/i)
+  await assert.rejects(() => repositorio.listar('tarefas'), /usuário é obrigatório/i)
+  await assert.rejects(() => repositorio.lerPorId('metas', 1), /usuário é obrigatório/i)
+  await assert.rejects(() => repositorio.criar('usuarios', { nome: 'x', email: 'x@example.com', senha: 'x', desconhecida: true }), /coluna não permitida/i)
+})
+
+test('id inválido na URL não encontra nada (como no SQLite), em vez de dar erro', async () => {
+  assert.equal(await repositorio.um('SELECT id FROM tarefas WHERE id = $1', ['abc']), undefined)
+  assert.equal((await repositorio.executar('DELETE FROM tarefas WHERE id = $1', ['99999999999'])).rowCount, 0)
+})
+
+test('esquema do Supabase (db/supabase_schema.sql) está igual ao usado pela API', () => {
+  const fs = require('node:fs')
+  const { conteudoEsperado, DESTINO } = require('../scripts/exportarEsquema')
+  assert.equal(fs.readFileSync(DESTINO, 'utf8').replace(/\r\n/g, '\n'), conteudoEsperado(), 'rode "npm run esquema:exportar"')
 })

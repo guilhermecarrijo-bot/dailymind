@@ -10,23 +10,15 @@ const { camposExtrasUsuario, normalizarUsuario, lerIdentificacao } = require('..
 
 const IDIOMAS = ['pt-BR', 'en', 'es']
 
-function camposAcessoUsuario() {
-  return `${banco.temColuna('usuarios', 'role') ? 'role' : "'user' AS role"}, ${banco.temColuna('usuarios', 'ativo') ? 'ativo' : '1 AS ativo'}`
-}
+// Código do PostgreSQL para violação de UNIQUE (ex.: e-mail já cadastrado).
+const VIOLACAO_UNICA = '23505'
 
-function aplicarPapelAdmin(usuario) {
-  if (usuario && !banco.temColuna('usuarios', 'role')
-      && usuario.email?.toLowerCase() === configuracao.adminEmail.toLowerCase()) {
-    usuario.role = 'admin'
-  }
-  return usuario
-}
-
-function selecionarUsuario(id) {
-  const usuario = banco.prepare(
-    `SELECT id, nome, email, idade, ocupacao, bio, foto_perfil, banner_perfil, ${camposAcessoUsuario()}, ${camposExtrasUsuario()} FROM usuarios WHERE id = ?`
-  ).get(id)
-  return normalizarUsuario(aplicarPapelAdmin(usuario))
+async function selecionarUsuario(id, executor = banco) {
+  const usuario = await executor.um(
+    `SELECT id, nome, email, idade, ocupacao, bio, foto_perfil, banner_perfil, role, ativo, ${camposExtrasUsuario()} FROM usuarios WHERE id = $1`,
+    [id]
+  )
+  return normalizarUsuario(usuario)
 }
 
 // Campos opcionais comuns ao cadastro, à tela de conclusão e ao perfil.
@@ -41,7 +33,7 @@ function validarIdadeOcupacao({ idade, ocupacao }) {
 }
 
 const nomeValido = (nome) => typeof nome === 'string' && nome.trim().length >= 3 && nome.trim().length <= 100
-const emailJaCadastrado = (email) => Boolean(banco.prepare('SELECT id FROM usuarios WHERE email = ?').get(email))
+const emailJaCadastrado = async (email) => Boolean(await banco.um('SELECT id FROM usuarios WHERE email = $1', [email]))
 
 // ==================== CADASTRO COM CÓDIGO POR E-MAIL ====================
 
@@ -65,7 +57,7 @@ async function cadastrarUsuario(req, res) {
   const identificacao = lerIdentificacao(req.body)
   if (identificacao.erro) return res.status(422).json({ sucesso: false, mensagem: identificacao.erro })
 
-  if (emailJaCadastrado(emailNormalizado)) {
+  if (await emailJaCadastrado(emailNormalizado)) {
     return res.status(409).json({ sucesso: false, mensagem: 'E-mail já cadastrado.' })
   }
 
@@ -81,7 +73,7 @@ async function cadastrarUsuario(req, res) {
     idioma
   }
 
-  // Verificação por e-mail desligada (até a migração para o PostgreSQL): cria a conta na hora.
+  // Verificação por e-mail desligada (padrão, até configurar o SMTP): cria a conta na hora.
   if (!configuracao.recursos.verificacaoEmail) return criarContaPorEmail(dados, res)
 
   const pendente = pendentes.criarPendente(dados)
@@ -109,7 +101,7 @@ async function cadastrarUsuario(req, res) {
 }
 
 // Etapa 2: com o código correto, cria a conta e já entra nela.
-function confirmarCadastro(req, res) {
+async function confirmarCadastro(req, res) {
   if (!configuracao.recursos.verificacaoEmail) {
     return res.status(410).json({ sucesso: false, mensagem: 'Código expirado. Peça um novo código.' })
   }
@@ -127,30 +119,30 @@ function confirmarCadastro(req, res) {
 }
 
 // Cria a conta (e já entra nela) com os dados validados no cadastro.
-function criarContaPorEmail(dados, res) {
-  if (emailJaCadastrado(dados.email)) {
+async function criarContaPorEmail(dados, res) {
+  if (await emailJaCadastrado(dados.email)) {
     return res.status(409).json({ sucesso: false, mensagem: 'E-mail já cadastrado.' })
   }
 
   let usuarioId
   try {
-    usuarioId = banco.transacao(() => {
-      const resultado = banco.prepare(
+    usuarioId = await banco.transacao(async (tx) => {
+      const criado = await tx.um(
         `INSERT INTO usuarios (nome, email, senha, idade, ocupacao, identidade_autista, exibir_cordao, provedor_origem, cadastro_concluido)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 'email', 1)`
-      ).run(dados.nome, dados.email, dados.senhaHash, dados.idade, dados.ocupacao, dados.identidade, dados.exibirCordao)
-      const novoUsuarioId = Number(resultado.lastInsertRowid)
-      criarSessao(novoUsuarioId, res)
-      return novoUsuarioId
-    })()
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'email', 1) RETURNING id`,
+        [dados.nome, dados.email, dados.senhaHash, dados.idade, dados.ocupacao, dados.identidade, dados.exibirCordao]
+      )
+      await criarSessao(criado.id, res, tx)
+      return criado.id
+    })
   } catch (erro) {
-    if (erro.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+    if (erro.code === VIOLACAO_UNICA) {
       return res.status(409).json({ sucesso: false, mensagem: 'E-mail já cadastrado.' })
     }
     throw erro
   }
 
-  res.status(201).json({ sucesso: true, mensagem: 'Conta criada com sucesso!', usuario: selecionarUsuario(usuarioId) })
+  res.status(201).json({ sucesso: true, mensagem: 'Conta criada com sucesso!', usuario: await selecionarUsuario(usuarioId) })
 }
 
 async function reenviarCodigoCadastro(req, res) {
@@ -183,7 +175,7 @@ async function loginUsuario(req, res) {
     return res.status(422).json({ sucesso: false, mensagem: 'E-mail e senha são obrigatórios.' })
   }
 
-  const conta = banco.prepare(`SELECT id, senha, email, ${camposAcessoUsuario()} FROM usuarios WHERE email = ?`).get(emailNormalizado)
+  const conta = await banco.um('SELECT id, senha, email, role, ativo FROM usuarios WHERE email = $1', [emailNormalizado])
   const resultadoSenha = conta ? await verificarSenha(senha, conta.senha) : { valida: false, legado: false }
 
   if (!conta || !resultadoSenha.valida) {
@@ -195,13 +187,13 @@ async function loginUsuario(req, res) {
   }
 
   const senhaAtualizada = resultadoSenha.legado ? await hashSenha(senha) : null
-  banco.transacao(() => {
+  await banco.transacao(async (tx) => {
     if (resultadoSenha.legado) {
-      banco.prepare('UPDATE usuarios SET senha = ? WHERE id = ?').run(senhaAtualizada, conta.id)
+      await tx.executar('UPDATE usuarios SET senha = $1 WHERE id = $2', [senhaAtualizada, conta.id])
     }
-    criarSessao(conta.id, res)
-  })()
-  res.json({ sucesso: true, mensagem: 'Login realizado com sucesso!', usuario: selecionarUsuario(conta.id) })
+    await criarSessao(conta.id, res, tx)
+  })
+  res.json({ sucesso: true, mensagem: 'Login realizado com sucesso!', usuario: await selecionarUsuario(conta.id) })
 }
 
 // ==================== REDES SOCIAIS ====================
@@ -227,35 +219,35 @@ async function acessarComContaSocial({ email, nome, modo, provedor, podeVincular
     return { sucesso: false, motivo: 'emailInvalido' }
   }
 
-  const entrarNaConta = (conta) => {
+  const entrarNaConta = async (conta) => {
     if (modo === 'cadastro' || !podeVincular(normalizarUsuario({ ...conta }))) return { sucesso: false, motivo: 'emailCadastrado' }
     if (Number(conta.ativo) === 0) return { sucesso: false, motivo: 'contaDesativada' }
-    banco.transacao(() => criarSessao(conta.id, res))()
-    return { sucesso: true, criado: false, usuario: selecionarUsuario(conta.id) }
+    await banco.transacao(tx => criarSessao(conta.id, res, tx))
+    return { sucesso: true, criado: false, usuario: await selecionarUsuario(conta.id) }
   }
 
-  const consultarConta = () => banco.prepare(`SELECT id, ${camposAcessoUsuario()}, ${camposExtrasUsuario()} FROM usuarios WHERE email = ?`).get(emailNormalizado)
-  const existente = consultarConta()
+  const consultarConta = () => banco.um(`SELECT id, role, ativo, ${camposExtrasUsuario()} FROM usuarios WHERE email = $1`, [emailNormalizado])
+  const existente = await consultarConta()
   if (existente) return entrarNaConta(existente)
 
   // Contas criadas por rede social recebem uma senha aleatória que ninguém conhece:
   // o acesso continua sendo feito pela rede social.
   const senhaHash = await hashSenha(crypto.randomBytes(32).toString('base64url'))
   try {
-    const usuarioId = banco.transacao(() => {
-      const resultado = banco.prepare(
+    const usuarioId = await banco.transacao(async (tx) => {
+      const criado = await tx.um(
         `INSERT INTO usuarios (nome, email, senha, provedor_origem, cadastro_concluido, identidade_autista, exibir_cordao)
-         VALUES (?, ?, ?, ?, 0, NULL, 0)`
-      ).run(nomeParaContaSocial(nome, emailNormalizado), emailNormalizado, senhaHash, provedor)
-      const novoId = Number(resultado.lastInsertRowid)
-      criarSessao(novoId, res)
-      return novoId
-    })()
-    return { sucesso: true, criado: true, usuario: selecionarUsuario(usuarioId) }
+         VALUES ($1, $2, $3, $4, 0, NULL, 0) RETURNING id`,
+        [nomeParaContaSocial(nome, emailNormalizado), emailNormalizado, senhaHash, provedor]
+      )
+      await criarSessao(criado.id, res, tx)
+      return criado.id
+    })
+    return { sucesso: true, criado: true, usuario: await selecionarUsuario(usuarioId) }
   } catch (erro) {
     // Outra requisição criou a mesma conta ao mesmo tempo: usa a conta existente.
-    if (erro.code === 'SQLITE_CONSTRAINT_UNIQUE') {
-      const conta = consultarConta()
+    if (erro.code === VIOLACAO_UNICA) {
+      const conta = await consultarConta()
       if (conta) return entrarNaConta(conta)
     }
     throw erro
@@ -263,7 +255,7 @@ async function acessarComContaSocial({ email, nome, modo, provedor, podeVincular
 }
 
 // Tela de conclusão do primeiro acesso por rede social.
-function concluirCadastroSocial(req, res) {
+async function concluirCadastroSocial(req, res) {
   const { nome, idade, ocupacao } = req.body
   if (!nomeValido(nome)) {
     return res.status(422).json({ sucesso: false, mensagem: 'O nome deve ter entre 3 e 100 caracteres.' })
@@ -273,12 +265,13 @@ function concluirCadastroSocial(req, res) {
   const identificacao = lerIdentificacao(req.body)
   if (identificacao.erro) return res.status(422).json({ sucesso: false, mensagem: identificacao.erro })
 
-  banco.prepare(
-    `UPDATE usuarios SET nome = ?, idade = ?, ocupacao = ?, identidade_autista = ?, exibir_cordao = ?, cadastro_concluido = 1
-     WHERE id = ?`
-  ).run(nome.trim(), idade || null, ocupacao?.trim() || null, identificacao.identidade, identificacao.exibirCordao, req.usuario.id)
+  await banco.executar(
+    `UPDATE usuarios SET nome = $1, idade = $2, ocupacao = $3, identidade_autista = $4, exibir_cordao = $5, cadastro_concluido = 1
+     WHERE id = $6`,
+    [nome.trim(), idade || null, ocupacao?.trim() || null, identificacao.identidade, identificacao.exibirCordao, req.usuario.id]
+  )
 
-  res.json({ sucesso: true, mensagem: 'Perfil atualizado!', usuario: selecionarUsuario(req.usuario.id) })
+  res.json({ sucesso: true, mensagem: 'Perfil atualizado!', usuario: await selecionarUsuario(req.usuario.id) })
 }
 
 // ==================== SESSÃO E PERFIL ====================
@@ -287,14 +280,14 @@ function consultarSessao(req, res) {
   res.json({ sucesso: true, usuario: req.usuario })
 }
 
-function logoutUsuario(req, res) {
-  encerrarSessao(req, res)
+async function logoutUsuario(req, res) {
+  await encerrarSessao(req, res)
   res.json({ sucesso: true, mensagem: 'Sessão encerrada.' })
 }
 
-function consultarPerfil(req, res) {
+async function consultarPerfil(req, res) {
   const usuarioId = req.params.id_usuario || req.params.id
-  const usuario = selecionarUsuario(usuarioId)
+  const usuario = await selecionarUsuario(usuarioId)
 
   if (!usuario) {
     return res.status(404).json({ sucesso: false, mensagem: 'Usuário não encontrado.' })
@@ -303,7 +296,7 @@ function consultarPerfil(req, res) {
   res.json({ sucesso: true, usuario })
 }
 
-function atualizarPerfil(req, res) {
+async function atualizarPerfil(req, res) {
   const idUsuario = req.body.id_usuario || req.body.id
   const { nome, idade, ocupacao, bio, foto_perfil, banner_perfil } = req.body
 
@@ -331,37 +324,38 @@ function atualizarPerfil(req, res) {
   const identificacao = lerIdentificacao(req.body, { manterSeAusente: true })
   if (identificacao.erro) return res.status(422).json({ sucesso: false, mensagem: identificacao.erro })
 
-  const existente = banco.prepare('SELECT id FROM usuarios WHERE id = ?').get(idUsuario)
+  const existente = await banco.um('SELECT id FROM usuarios WHERE id = $1', [idUsuario])
   if (!existente) {
     return res.status(404).json({ sucesso: false, mensagem: 'Usuário não encontrado.' })
   }
 
-  banco.transacao(() => {
-    banco.prepare(
+  await banco.transacao(async (tx) => {
+    await tx.executar(
       `UPDATE usuarios SET
-        nome = COALESCE(?, nome),
-        idade = ?,
-        ocupacao = ?,
-        bio = ?,
-        foto_perfil = ?,
-        banner_perfil = ?
-      WHERE id = ?`
-    ).run(
-      nome || null,
-      idade || null,
-      ocupacao || null,
-      bio || null,
-      foto_perfil || null,
-      banner_perfil || null,
-      idUsuario
+        nome = COALESCE($1, nome),
+        idade = $2,
+        ocupacao = $3,
+        bio = $4,
+        foto_perfil = $5,
+        banner_perfil = $6
+      WHERE id = $7`,
+      [
+        nome || null,
+        idade || null,
+        ocupacao || null,
+        bio || null,
+        foto_perfil || null,
+        banner_perfil || null,
+        idUsuario
+      ]
     )
     if (identificacao.identidade !== undefined) {
-      banco.prepare('UPDATE usuarios SET identidade_autista = ?, exibir_cordao = ? WHERE id = ?')
-        .run(identificacao.identidade, identificacao.exibirCordao, idUsuario)
+      await tx.executar('UPDATE usuarios SET identidade_autista = $1, exibir_cordao = $2 WHERE id = $3',
+        [identificacao.identidade, identificacao.exibirCordao, idUsuario])
     }
-  })()
+  })
 
-  res.json({ sucesso: true, mensagem: 'Perfil atualizado!', usuario: selecionarUsuario(idUsuario) })
+  res.json({ sucesso: true, mensagem: 'Perfil atualizado!', usuario: await selecionarUsuario(idUsuario) })
 }
 
 module.exports = {

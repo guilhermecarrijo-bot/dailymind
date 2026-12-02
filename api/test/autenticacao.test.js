@@ -1,31 +1,32 @@
 const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
-const fs = require('node:fs')
 const http = require('node:http')
-const os = require('node:os')
-const path = require('node:path')
-const { after, test } = require('node:test')
+const { after, before, test } = require('node:test')
+const { criarBancoDeTeste } = require('./apoio/bancoDeTeste')
 
-const pastaTemporaria = fs.mkdtempSync(path.join(os.tmpdir(), 'dailymind-auth-'))
-process.env.NODE_ENV = 'test'
-process.env.CHAVE_SESSAO = crypto.randomBytes(48).toString('base64')
-process.env.DAILYMIND_DB_PATH = path.join(pastaTemporaria, 'test.sqlite')
+let bancoDeTeste, banco, servidor
 
-const app = require('../src/app')
-const inicializacaoBanco = require('../iniciarBanco')
-const banco = require('../src/config/conexaoBanco')
-const servidor = http.createServer(app)
-const servidorPronto = new Promise(resolve => servidor.listen(0, '127.0.0.1', resolve))
+before(async () => {
+  bancoDeTeste = await criarBancoDeTeste()
+  Object.assign(process.env, {
+    NODE_ENV: 'test',
+    CHAVE_SESSAO: crypto.randomBytes(48).toString('base64'),
+    DATABASE_URL: bancoDeTeste.url
+  })
+  const app = require('../src/app')
+  await require('../iniciarBanco').iniciarBanco()
+  banco = require('../src/repositorio')
+  servidor = http.createServer(app)
+  await new Promise(resolve => servidor.listen(0, '127.0.0.1', resolve))
+})
 
 after(async () => {
   await new Promise(resolve => servidor.close(resolve))
-  banco.close()
-  fs.rmSync(pastaTemporaria, { recursive: true, force: true })
+  await banco.encerrar()
+  await bancoDeTeste.remover()
 })
 
 test('protege sessões e dados pessoais por usuário', async () => {
-  await inicializacaoBanco
-  await servidorPronto
   const api = `http://127.0.0.1:${servidor.address().port}/api`
 
   async function requisitar(caminho, metodo = 'GET', corpo, cookie) {
@@ -45,7 +46,7 @@ test('protege sessões e dados pessoais por usuário', async () => {
   }
 
   async function cadastrar(nome, email) {
-    // Com a verificação por e-mail desligada (padrão até a migração), a conta é criada na hora.
+    // Com a verificação por e-mail desligada (padrão), a conta é criada na hora.
     const resposta = await requisitar('/usuarios/cadastro', 'POST', {
       nome,
       email,
@@ -108,10 +109,10 @@ test('protege sessões e dados pessoais por usuário', async () => {
     emoji: 'feliz'
   }, usuarioA.cookie)).status, 201)
 
-  banco.prepare('UPDATE usuarios SET senha = ? WHERE id = ?').run(
+  await banco.executar('UPDATE usuarios SET senha = $1 WHERE id = $2', [
     crypto.createHash('sha256').update('senha-segura-123').digest('hex'),
     usuarioB.usuario.id
-  )
+  ])
 
   const login = await requisitar('/usuarios/login', 'POST', {
     email: emailB,
@@ -125,7 +126,7 @@ test('protege sessões e dados pessoais por usuário', async () => {
     assert.equal(resposta.headers.get('location'), '/')
   }
   assert.equal((await requisitar('/usuarios/sessao', 'GET', null, cookieLogin)).status, 200)
-  assert.match(banco.prepare('SELECT senha FROM usuarios WHERE id = ?').get(usuarioB.usuario.id).senha, /^scrypt\$/)
+  assert.match((await banco.um('SELECT senha FROM usuarios WHERE id = $1', [usuarioB.usuario.id])).senha, /^scrypt\$/)
 
   const humorB = await requisitar('/humor', 'POST', { usuario_id: usuarioB.usuario.id, emoji: '😔' }, cookieLogin)
   const sonoB = await requisitar('/sono', 'POST', { usuario_id: usuarioB.usuario.id, horas_sono: 5, qualidade: 3 }, cookieLogin)
@@ -151,7 +152,7 @@ test('protege sessões e dados pessoais por usuário', async () => {
   assert.equal(lembreteEditado.corpo.lembrete.titulo, 'Lembrete editado')
   assert.equal((await requisitar(`/lembretes/${lembrete.corpo.lembrete.id}`, 'PUT', { titulo: 'Acesso alheio' }, usuarioA.cookie)).status, 403)
   assert.equal((await requisitar(`/lembretes/${lembrete.corpo.lembrete.id}/toggle`, 'PUT', {}, cookieLogin)).status, 200)
-  assert.equal(banco.prepare('SELECT concluido FROM lembretes WHERE id = ? AND usuario_id = ?').get(lembrete.corpo.lembrete.id, usuarioB.usuario.id).concluido, 1)
+  assert.equal((await banco.um('SELECT concluido FROM lembretes WHERE id = $1 AND usuario_id = $2', [lembrete.corpo.lembrete.id, usuarioB.usuario.id])).concluido, 1)
 
   assert.equal((await requisitar('/usuarios/logout', 'POST', {}, usuarioA.cookie)).status, 200)
   assert.deepEqual((await requisitar('/usuarios/sessao', 'GET', null, usuarioA.cookie)).corpo, { sucesso: false, usuario: null })
@@ -180,7 +181,7 @@ test('protege sessões e dados pessoais por usuário', async () => {
   }, cookieLogin)
   assert.equal(dataImpossivel.status, 422)
 
-  banco.prepare('UPDATE metas SET status = ? WHERE id = ?').run('não_iniciada', meta.corpo.meta.id)
+  await banco.executar('UPDATE metas SET status = $1 WHERE id = $2', ['não_iniciada', meta.corpo.meta.id])
   const metasAtivas = await requisitar(`/metas/${usuarioB.usuario.id}/ativas`, 'GET', null, cookieLogin)
   assert.equal(metasAtivas.corpo.dados.some(item => item.id === meta.corpo.meta.id), true)
   assert.equal(metasAtivas.corpo.dados.find(item => item.id === meta.corpo.meta.id).status, 'em_andamento')
@@ -270,18 +271,16 @@ test('protege sessões e dados pessoais por usuário', async () => {
   assert.equal(metaConcluida.corpo.meta.status, 'concluida')
   assert.equal(metaConcluida.corpo.meta.progresso, 100)
 
-  banco.prepare('UPDATE sessoes SET expira_em = ? WHERE id = ?').run(
+  await banco.executar('UPDATE sessoes SET expira_em = $1 WHERE id = $2', [
     new Date(Date.now() - 1000).toISOString(),
     login.cookie.split(';')[0].split('=')[1].split('.')[0]
-  )
+  ])
   assert.deepEqual((await requisitar('/usuarios/sessao', 'GET', null, cookieLogin)).corpo, { sucesso: false, usuario: null })
-  assert.equal(banco.prepare('SELECT COUNT(*) AS total FROM sessoes WHERE id = ?').get(
+  assert.equal((await banco.um('SELECT COUNT(*) AS total FROM sessoes WHERE id = $1', [
     login.cookie.split(';')[0].split('=')[1].split('.')[0]
-  ).total, 1)
+  ])).total, 1)
 })
-test('até a migração: login social e código por e-mail ficam desligados por padrão', async () => {
-  await inicializacaoBanco
-  await servidorPronto
+test('login social e código por e-mail ficam desligados por padrão', async () => {
   const base = `http://127.0.0.1:${servidor.address().port}`
   const provedores = await (await fetch(`${base}/api/auth/provedores`)).json()
   assert.equal(provedores.ativo, false)

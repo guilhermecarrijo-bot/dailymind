@@ -13,7 +13,7 @@ function negarAcesso(res) {
   return res.status(403).json({ sucesso: false, mensagem: 'Você não tem acesso a estes dados.' })
 }
 
-function autorizarAcesso(req, res, next) {
+async function verificarAcesso(req, res, next) {
   const usuarioId = String(req.usuario.id)
   const partes = req.path.split('/').filter(Boolean)
 
@@ -51,13 +51,18 @@ function autorizarAcesso(req, res, next) {
   const eItem = recurso && (consultaDeItem || (partes.length >= 2 && !caminhoDeColecao && ['GET', 'PUT', 'DELETE'].includes(req.method)))
   if (eItem) {
     const idRegistro = consultaDeItem ? partes[2] : partes[1]
-    const registro = banco.prepare(`SELECT usuario_id FROM ${recurso} WHERE id = ?`).get(idRegistro)
+    const registro = await banco.um(`SELECT usuario_id FROM ${recurso} WHERE id = $1`, [idRegistro])
     if (!registro || String(registro.usuario_id) !== usuarioId) {
       return negarAcesso(res)
     }
   }
 
   return next()
+}
+
+// Middleware assíncrono: um erro do banco vai para o tratador de erros do Express.
+function autorizarAcesso(req, res, next) {
+  verificarAcesso(req, res, next).catch(next)
 }
 
 module.exports = autorizarAcesso

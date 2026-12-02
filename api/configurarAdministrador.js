@@ -47,7 +47,17 @@ fs.writeFileSync(caminhoEnv, conteudoEnv.endsWith('\n') ? conteudoEnv : `${conte
 
 process.env.ADMIN_EMAIL = email
 process.env.ADMIN_PASSWORD = senha
-require('./iniciarBanco')
 
-console.log(`E-mail do administrador: ${email}`)
-console.log('A senha está em api/.env (ADMIN_PASSWORD). Esse arquivo não é enviado ao GitHub.')
+// Aplica no banco (o mesmo da DATABASE_URL; no computador, use com o "npm run dev" aberto
+// ou defina DATABASE_URL antes).
+const { iniciarBanco } = require('./iniciarBanco')
+iniciarBanco()
+  .then(() => {
+    console.log(`E-mail do administrador: ${email}`)
+    console.log('A senha está em api/.env (ADMIN_PASSWORD). Esse arquivo não é enviado ao GitHub.')
+  })
+  .catch((erro) => {
+    console.error('Não foi possível aplicar a conta administradora no banco:', erro.message)
+    process.exitCode = 1
+  })
+  .finally(() => require('./src/repositorio').encerrar().catch(() => {}))

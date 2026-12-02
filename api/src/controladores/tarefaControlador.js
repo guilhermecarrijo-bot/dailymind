@@ -2,7 +2,7 @@ const banco = require('../repositorio')
 const { dataLocal } = require('../utilitarios/data')
 
 // Criar tarefa
-function criarTarefa(req, res) {
+async function criarTarefa(req, res) {
   const { usuario_id, titulo, descricao, icone } = req.body
 
   if (!usuario_id || typeof titulo !== 'string' || !titulo.trim() || titulo.trim().length > 200) {
@@ -18,12 +18,10 @@ function criarTarefa(req, res) {
     return res.status(422).json({ sucesso: false, mensagem: 'Ícone inválido.' })
   }
 
-  const inserir = banco.prepare(
-    'INSERT INTO tarefas (usuario_id, titulo, descricao, icone) VALUES (?, ?, ?, ?)'
+  const tarefa = await banco.um(
+    'INSERT INTO tarefas (usuario_id, titulo, descricao, icone) VALUES ($1, $2, $3, $4) RETURNING *',
+    [usuario_id, titulo.trim(), descricao || null, icone || '✓']
   )
-  const resultado = inserir.run(usuario_id, titulo.trim(), descricao || null, icone || '✓')
-  const tarefa = banco.prepare('SELECT * FROM tarefas WHERE id = ? AND usuario_id = ?')
-    .get(resultado.lastInsertRowid, usuario_id)
 
   res.status(201).json({
     sucesso: true,
@@ -33,12 +31,11 @@ function criarTarefa(req, res) {
 }
 
 // Listar tarefas do usuário
-function listarTarefas(req, res) {
+async function listarTarefas(req, res) {
   const usuario_id = req.params.usuario_id
   const { filtro } = req.query // 'todas', 'pendentes', 'concluidas'
 
-  let sql = 'SELECT * FROM tarefas WHERE usuario_id = ?'
-  const parametros = [usuario_id]
+  let sql = 'SELECT * FROM tarefas WHERE usuario_id = $1'
 
   if (filtro === 'pendentes') {
     sql += ' AND concluido = 0'
@@ -48,16 +45,16 @@ function listarTarefas(req, res) {
 
   sql += ' ORDER BY data_criacao DESC'
 
-  const tarefas = banco.prepare(sql).all(...parametros)
+  const tarefas = await banco.todos(sql, [usuario_id])
 
   res.json({ sucesso: true, dados: tarefas, total: tarefas.length })
 }
 
 // Obter tarefa por ID
-function obterTarefa(req, res) {
+async function obterTarefa(req, res) {
   const { id } = req.params
 
-  const tarefa = banco.prepare('SELECT * FROM tarefas WHERE id = ?').get(id)
+  const tarefa = await banco.um('SELECT * FROM tarefas WHERE id = $1', [id])
   if (!tarefa) {
     return res.status(404).json({ sucesso: false, mensagem: 'Tarefa não encontrada.' })
   }
@@ -66,21 +63,23 @@ function obterTarefa(req, res) {
 }
 
 // Marcar tarefa como concluída/pendente (toggle checkbox)
-function alternarTarefa(req, res) {
+async function alternarTarefa(req, res) {
   const { id } = req.params
   const usuarioId = req.usuario.id
 
-  const tarefa = banco.prepare('SELECT * FROM tarefas WHERE id = ? AND usuario_id = ?').get(id, usuarioId)
+  const tarefa = await banco.um('SELECT * FROM tarefas WHERE id = $1 AND usuario_id = $2', [id, usuarioId])
   if (!tarefa) {
     return res.status(404).json({ sucesso: false, mensagem: 'Tarefa não encontrada.' })
   }
 
   const novoStatus = tarefa.concluido ? 0 : 1
-  banco.prepare(`UPDATE tarefas SET concluido = ?,
-    data_conclusao = CASE WHEN ? = 1 THEN datetime('now', 'localtime') ELSE NULL END
-    WHERE id = ? AND usuario_id = ?`)
-    .run(novoStatus, novoStatus, id, usuarioId)
-  const tarefaAtualizada = banco.prepare('SELECT * FROM tarefas WHERE id = ? AND usuario_id = ?').get(id, usuarioId)
+  const tarefaAtualizada = await banco.um(
+    `UPDATE tarefas SET concluido = $1,
+       data_conclusao = CASE WHEN $1::integer = 1 THEN ${banco.SQL_AGORA_LOCAL} ELSE NULL END
+     WHERE id = $2 AND usuario_id = $3
+     RETURNING *`,
+    [novoStatus, id, usuarioId]
+  )
 
   res.json({
     sucesso: true,
@@ -90,7 +89,7 @@ function alternarTarefa(req, res) {
 }
 
 // Atualizar tarefa
-function atualizarTarefa(req, res) {
+async function atualizarTarefa(req, res) {
   const { id } = req.params
   const { titulo, descricao, icone } = req.body
 
@@ -107,13 +106,15 @@ function atualizarTarefa(req, res) {
     return res.status(422).json({ sucesso: false, mensagem: 'Ícone inválido.' })
   }
 
-  const tarefa = banco.prepare('SELECT * FROM tarefas WHERE id = ?').get(id)
+  const tarefa = await banco.um('SELECT * FROM tarefas WHERE id = $1', [id])
   if (!tarefa) {
     return res.status(404).json({ sucesso: false, mensagem: 'Tarefa não encontrada.' })
   }
 
-  banco.prepare('UPDATE tarefas SET titulo = ?, descricao = ?, icone = ? WHERE id = ?')
-    .run(titulo?.trim() || tarefa.titulo, descricao !== undefined ? descricao : tarefa.descricao, icone || tarefa.icone, id)
+  await banco.executar(
+    'UPDATE tarefas SET titulo = $1, descricao = $2, icone = $3 WHERE id = $4',
+    [titulo?.trim() || tarefa.titulo, descricao !== undefined ? descricao : tarefa.descricao, icone || tarefa.icone, id]
+  )
 
   res.json({
     sucesso: true,
@@ -123,39 +124,41 @@ function atualizarTarefa(req, res) {
 }
 
 // Remover tarefa
-function removerTarefa(req, res) {
+async function removerTarefa(req, res) {
   const { id } = req.params
 
-  const tarefa = banco.prepare('SELECT * FROM tarefas WHERE id = ?').get(id)
+  const tarefa = await banco.um('SELECT * FROM tarefas WHERE id = $1', [id])
   if (!tarefa) {
     return res.status(404).json({ sucesso: false, mensagem: 'Tarefa não encontrada.' })
   }
 
-  banco.prepare('DELETE FROM tarefas WHERE id = ?').run(id)
+  await banco.executar('DELETE FROM tarefas WHERE id = $1', [id])
   res.json({ sucesso: true, mensagem: 'Tarefa removida com sucesso!' })
 }
 
 // Contar tarefas pendentes
-function contarPendentes(req, res) {
+async function contarPendentes(req, res) {
   const usuario_id = req.params.usuario_id
-  const resultado = banco.prepare(
-    'SELECT COUNT(*) AS total FROM tarefas WHERE usuario_id = ? AND concluido = 0'
-  ).get(usuario_id)
+  const resultado = await banco.um(
+    'SELECT COUNT(*) AS total FROM tarefas WHERE usuario_id = $1 AND concluido = 0',
+    [usuario_id]
+  )
 
   res.json({ sucesso: true, total: resultado.total })
 }
 
-// Obter tarefas de hoje
-function obterTarefasHoje(req, res) {
+// Obter tarefas de hoje (data_criacao é 'AAAA-MM-DD HH:MM:SS': os 10 primeiros caracteres são o dia)
+async function obterTarefasHoje(req, res) {
   const usuario_id = req.params.usuario_id
   const hoje = dataLocal()
 
-  const tarefas = banco.prepare(
-    `SELECT * FROM tarefas 
-     WHERE usuario_id = ? 
-     AND DATE(data_criacao) = ? 
-     ORDER BY concluido ASC, data_criacao DESC`
-  ).all(usuario_id, hoje)
+  const tarefas = await banco.todos(
+    `SELECT * FROM tarefas
+     WHERE usuario_id = $1
+     AND substr(data_criacao, 1, 10) = $2
+     ORDER BY concluido ASC, data_criacao DESC`,
+    [usuario_id, hoje]
+  )
 
   res.json({
     sucesso: true,

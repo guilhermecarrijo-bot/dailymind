@@ -1,13 +1,11 @@
 const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
-const fs = require('node:fs')
 const http = require('node:http')
 const net = require('node:net')
-const os = require('node:os')
-const path = require('node:path')
 const { after, before, test } = require('node:test')
+const { criarBancoDeTeste } = require('./apoio/bancoDeTeste')
 
-const pastaTemporaria = fs.mkdtempSync(path.join(os.tmpdir(), 'dailymind-social-'))
+let bancoDeTeste
 const ADMIN_EMAIL = 'admin.social@dailymind-teste.com'
 let servidor
 let base
@@ -25,6 +23,7 @@ function portaLivre() {
 }
 
 before(async () => {
+  bancoDeTeste = await criarBancoDeTeste()
   const porta = await portaLivre()
   Object.assign(process.env, {
     NODE_ENV: 'test',
@@ -34,13 +33,13 @@ before(async () => {
     PORT: String(porta),
     URL_PUBLICA: `http://127.0.0.1:${porta}`,
     CHAVE_SESSAO: crypto.randomBytes(48).toString('base64'),
-    DAILYMIND_DB_PATH: path.join(pastaTemporaria, 'test.sqlite'),
+    DATABASE_URL: bancoDeTeste.url,
     ADMIN_EMAIL,
     ADMIN_PASSWORD: 'senha-admin-de-teste-2026'
   })
   const app = require('../src/app')
-  await require('../iniciarBanco')
-  banco = require('../src/config/conexaoBanco')
+  await require('../iniciarBanco').iniciarBanco()
+  banco = require('../src/repositorio')
   servidor = http.createServer(app)
   await new Promise(resolve => servidor.listen(porta, '127.0.0.1', resolve))
   base = `http://127.0.0.1:${porta}`
@@ -48,8 +47,8 @@ before(async () => {
 
 after(async () => {
   await new Promise(resolve => servidor.close(resolve))
-  banco.close()
-  fs.rmSync(pastaTemporaria, { recursive: true, force: true })
+  await banco.encerrar()
+  await bancoDeTeste.remover()
 })
 
 const cookieDe = (resposta, nome) => (resposta.headers.getSetCookie() || [])
@@ -77,7 +76,7 @@ async function usuarioDaSessao(sessao) {
   return (await resposta.json()).usuario
 }
 
-const contas = (email) => banco.prepare('SELECT id, nome, role FROM usuarios WHERE email = ?').all(email)
+const contas = (email) => banco.todos('SELECT id, nome, role FROM usuarios WHERE email = $1', [email])
 
 test('Google: primeiro acesso cria a conta e o segundo entra sem duplicar', async () => {
   const primeiro = await loginSocial('google', { email: 'nova@gmail-teste.com', nome: 'Nova Pessoa' })
@@ -85,8 +84,8 @@ test('Google: primeiro acesso cria a conta e o segundo entra sem duplicar', asyn
   assert.equal((await usuarioDaSessao(primeiro.sessao)).nome, 'Nova Pessoa')
   const segundo = await loginSocial('google', { email: 'NOVA@gmail-teste.com', nome: 'Outro Nome' })
   assert.equal(segundo.acesso, 'ok')
-  assert.equal(contas('nova@gmail-teste.com').length, 1)
-  assert.equal(contas('nova@gmail-teste.com')[0].nome, 'Nova Pessoa')
+  assert.equal((await contas('nova@gmail-teste.com')).length, 1)
+  assert.equal((await contas('nova@gmail-teste.com'))[0].nome, 'Nova Pessoa')
 })
 
 test('criar conta pelo Google com e-mail existente é bloqueado sem alterar a conta', async () => {
@@ -105,14 +104,14 @@ test('criar conta pelo Google com e-mail existente é bloqueado sem alterar a co
   assert.equal(cadastro.status, 201)
   const tentativa = await loginSocial('google', { modo: 'cadastro', email: 'dona@exemplo-teste.com', nome: 'Intrusa' })
   assert.deepEqual([tentativa.acesso, tentativa.motivo, tentativa.sessao], ['erro', 'emailCadastrado', undefined])
-  assert.equal(contas('dona@exemplo-teste.com')[0].nome, 'Dona da Conta')
+  assert.equal((await contas('dona@exemplo-teste.com'))[0].nome, 'Dona da Conta')
   const duplicado = await fetch(`${base}/api/usuarios/cadastro`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ nome: 'Outra', email: 'DONA@exemplo-teste.com', senha: 'outra-senha-456' })
   })
   assert.equal(duplicado.status, 409)
-  assert.equal(contas('dona@exemplo-teste.com').length, 1)
+  assert.equal((await contas('dona@exemplo-teste.com')).length, 1)
 })
 
 test('Outlook: aceita contas pessoais e recusa e-mail corporativo sem verificação', async () => {
@@ -132,7 +131,7 @@ test('administrador entra pelo Google ou Outlook mantendo a permissão', async (
     const painel = await fetch(`${base}/api/admin/resumo`, { headers: { Cookie: resultado.sessao } })
     assert.equal(painel.status, 200)
   }
-  assert.equal(contas(ADMIN_EMAIL).length, 1)
+  assert.equal((await contas(ADMIN_EMAIL)).length, 1)
 })
 
 test('retorno sem o state correto é rejeitado', async () => {

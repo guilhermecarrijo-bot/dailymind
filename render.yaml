@@ -13,8 +13,16 @@ services:
         value: production
       - key: NODE_VERSION
         value: 22.11.0
+      - key: FUSO_HORARIO
+        value: America/Sao_Paulo
+      # Valores secretos: preencha no painel do Render (Environment), nunca aqui.
+      # DATABASE_URL = connection string do Session pooler do Supabase (IPv4).
+      - key: DATABASE_URL
+        sync: false
       - key: CHAVE_SESSAO
-        generateValue: true
+        sync: false
+      - key: ORIGEM_PERMITIDA
+        sync: false
       - key: ADMIN_EMAIL
         value: administrador@dailymind.com.br
       - key: ADMIN_PASSWORD

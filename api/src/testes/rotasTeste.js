@@ -11,11 +11,12 @@ if (!configuracao.modoTeste) {
 const rotas = Router()
 
 // Quantas contas existem com o e-mail informado (para provar que não há duplicatas).
-rotas.get('/contas', (req, res) => {
+rotas.get('/contas', (req, res, next) => {
   const email = String(req.query.email || '').trim().toLowerCase()
-  const contas = banco.prepare(`SELECT id, nome, email, role, ativo, data_cadastro, identidade_autista, exibir_cordao, provedor_origem, cadastro_concluido, idade, ocupacao
-    FROM usuarios WHERE lower(email) = ?`).all(email)
-  res.json({ sucesso: true, quantidade: contas.length, contas })
+  banco.todos(`SELECT id, nome, email, role, ativo, data_cadastro, identidade_autista, exibir_cordao, provedor_origem, cadastro_concluido, idade, ocupacao
+    FROM usuarios WHERE lower(email) = $1`, [email])
+    .then(contas => res.json({ sucesso: true, quantidade: contas.length, contas }))
+    .catch(next)
 })
 
 // Código de verificação "enviado" por e-mail (no modo de testes nada sai do computador).

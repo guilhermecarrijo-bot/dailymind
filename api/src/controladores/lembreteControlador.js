@@ -1,7 +1,7 @@
 const banco = require('../repositorio')
 
 // Criar lembrete
-function criarLembrete(req, res) {
+async function criarLembrete(req, res) {
   const { usuario_id, titulo, icone, horario, objeto_deixado, hora_deixado } = req.body
 
   if (!usuario_id || typeof titulo !== 'string' || !titulo.trim() || titulo.trim().length > 150) {
@@ -16,11 +16,11 @@ function criarLembrete(req, res) {
     }
   }
 
-  const inserir = banco.prepare(
-    'INSERT INTO lembretes (usuario_id, titulo, icone, horario, objeto_deixado, hora_deixado) VALUES (?, ?, ?, ?, ?, ?)'
+  const lembrete = await banco.um(
+    `INSERT INTO lembretes (usuario_id, titulo, icone, horario, objeto_deixado, hora_deixado)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING *`,
+    [usuario_id, titulo.trim(), icone || '📌', horario || null, objeto_deixado || null, hora_deixado || null]
   )
-  const resultado = inserir.run(usuario_id, titulo.trim(), icone || '📌', horario || null, objeto_deixado || null, hora_deixado || null)
-  const lembrete = banco.prepare('SELECT * FROM lembretes WHERE id = ? AND usuario_id = ?').get(resultado.lastInsertRowid, usuario_id)
 
   res.status(201).json({
     sucesso: true,
@@ -29,17 +29,18 @@ function criarLembrete(req, res) {
   })
 }
 
-// Listar lembretes do usuário
-function listarLembretes(req, res) {
+// Listar lembretes do usuário (sem horário primeiro, como no SQLite)
+async function listarLembretes(req, res) {
   const usuario_id = req.params.usuario_id
-  const lembretes = banco.prepare(
-    'SELECT * FROM lembretes WHERE usuario_id = ? ORDER BY horario ASC'
-  ).all(usuario_id)
+  const lembretes = await banco.todos(
+    'SELECT * FROM lembretes WHERE usuario_id = $1 ORDER BY horario ASC NULLS FIRST',
+    [usuario_id]
+  )
 
   res.json({ sucesso: true, dados: lembretes })
 }
 
-function atualizarLembrete(req, res) {
+async function atualizarLembrete(req, res) {
   const { id } = req.params
   const { titulo, icone, horario, objeto_deixado, hora_deixado } = req.body
   const usuarioId = req.usuario.id
@@ -63,55 +64,60 @@ function atualizarLembrete(req, res) {
   }
   if (alteracoes.titulo !== undefined) alteracoes.titulo = alteracoes.titulo.trim()
 
-  const resultado = banco.prepare(
-    `UPDATE lembretes SET ${Object.keys(alteracoes).map(campo => `${campo} = ?`).join(', ')}
-     WHERE id = ? AND usuario_id = ?`
-  ).run(...Object.values(alteracoes), id, usuarioId)
+  // As colunas vêm da lista fixa acima (nunca do usuário); os valores vão como parâmetros.
+  const colunas = Object.keys(alteracoes)
+  const atribuicoes = colunas.map((campo, indice) => `${campo} = $${indice + 1}`)
+  const resultado = await banco.executar(
+    `UPDATE lembretes SET ${atribuicoes.join(', ')}
+     WHERE id = $${colunas.length + 1} AND usuario_id = $${colunas.length + 2}`,
+    [...Object.values(alteracoes), id, usuarioId]
+  )
 
-  if (!resultado.changes) {
+  if (!resultado.rowCount) {
     return res.status(404).json({ sucesso: false, mensagem: 'Lembrete não encontrado.' })
   }
 
-  const lembrete = banco.prepare('SELECT * FROM lembretes WHERE id = ? AND usuario_id = ?').get(id, usuarioId)
+  const lembrete = await banco.um('SELECT * FROM lembretes WHERE id = $1 AND usuario_id = $2', [id, usuarioId])
   res.json({ sucesso: true, mensagem: 'Lembrete atualizado!', lembrete })
 }
 
 // Marcar lembrete como concluído/pendente
-function alternarLembrete(req, res) {
+async function alternarLembrete(req, res) {
   const { id } = req.params
   const usuarioId = req.usuario.id
 
-  const lembrete = banco.prepare('SELECT * FROM lembretes WHERE id = ? AND usuario_id = ?').get(id, usuarioId)
+  const lembrete = await banco.um('SELECT * FROM lembretes WHERE id = $1 AND usuario_id = $2', [id, usuarioId])
   if (!lembrete) {
     return res.status(404).json({ sucesso: false, mensagem: 'Lembrete não encontrado.' })
   }
 
   const novoStatus = lembrete.concluido ? 0 : 1
-  banco.prepare('UPDATE lembretes SET concluido = ? WHERE id = ? AND usuario_id = ?').run(novoStatus, id, usuarioId)
+  await banco.executar('UPDATE lembretes SET concluido = $1 WHERE id = $2 AND usuario_id = $3', [novoStatus, id, usuarioId])
 
   res.json({ sucesso: true, mensagem: novoStatus ? 'Lembrete concluído!' : 'Lembrete reaberto!' })
 }
 
 // Remover lembrete
-function removerLembrete(req, res) {
+async function removerLembrete(req, res) {
   const { id } = req.params
   const usuarioId = req.usuario.id
 
-  const lembrete = banco.prepare('SELECT * FROM lembretes WHERE id = ? AND usuario_id = ?').get(id, usuarioId)
+  const lembrete = await banco.um('SELECT * FROM lembretes WHERE id = $1 AND usuario_id = $2', [id, usuarioId])
   if (!lembrete) {
     return res.status(404).json({ sucesso: false, mensagem: 'Lembrete não encontrado.' })
   }
 
-  banco.prepare('DELETE FROM lembretes WHERE id = ? AND usuario_id = ?').run(id, usuarioId)
+  await banco.executar('DELETE FROM lembretes WHERE id = $1 AND usuario_id = $2', [id, usuarioId])
   res.json({ sucesso: true, mensagem: 'Lembrete removido!' })
 }
 
 // Contar lembretes pendentes
-function contarPendentes(req, res) {
+async function contarPendentes(req, res) {
   const usuario_id = req.params.usuario_id
-  const resultado = banco.prepare(
-    'SELECT COUNT(*) AS total FROM lembretes WHERE usuario_id = ? AND concluido = 0'
-  ).get(usuario_id)
+  const resultado = await banco.um(
+    'SELECT COUNT(*) AS total FROM lembretes WHERE usuario_id = $1 AND concluido = 0',
+    [usuario_id]
+  )
 
   res.json({ sucesso: true, total: resultado.total })
 }

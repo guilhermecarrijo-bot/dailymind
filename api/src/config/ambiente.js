@@ -25,12 +25,28 @@ if (frontendOrigin === '*') {
   throw new Error('FRONTEND_ORIGIN nao pode ser "*" quando ha cookies com credenciais.')
 }
 
-const dbPath = process.env.DAILYMIND_DB_PATH
-  ? path.resolve(process.env.DAILYMIND_DB_PATH)
-  : path.join(path.resolve(__dirname, '../../db'), 'dailymind.db')
+// Fuso horário usado para o "hoje" dos registros e para as datas gravadas pelo banco.
+// O Render roda em UTC; sem isto, depois das 21h o "hoje" já seria o dia seguinte.
+const fusoHorario = (process.env.FUSO_HORARIO || 'America/Sao_Paulo').trim()
+try {
+  new Intl.DateTimeFormat('pt-BR', { timeZone: fusoHorario })
+} catch (_) {
+  throw new Error(`FUSO_HORARIO inválido: ${fusoHorario}`)
+}
+process.env.TZ = fusoHorario
 
-const pastaPublica = path.resolve(__dirname, '../../frontend')
-const foraDePastaPublica = !path.resolve(dbPath).startsWith(pastaPublica + path.sep) && path.resolve(dbPath) !== pastaPublica
+// Banco de dados: PostgreSQL (Supabase em produção). A connection string nunca é registrada em log.
+const databaseUrl = (process.env.DATABASE_URL || '').trim()
+if (!databaseUrl) {
+  throw new Error('DATABASE_URL não definida. Em produção, configure a connection string do Supabase; no computador, use "npm run dev" (sobe um PostgreSQL local).')
+}
+let hostBanco
+try {
+  hostBanco = new URL(databaseUrl).hostname
+} catch (_) {
+  throw new Error('DATABASE_URL inválida: use o formato postgresql://usuario:senha@host:porta/banco.')
+}
+const bancoLocal = ['localhost', '127.0.0.1', '::1'].includes(hostBanco)
 
 const normalizarOrigem = origem => (origem || '').trim().replace(/\/+$/, '')
 
@@ -53,12 +69,11 @@ const origensDoRender = [
 // (precisa ser idêntico ao cadastrado no Google Cloud e no Microsoft Entra).
 const urlPublica = normalizarOrigem(process.env.URL_PUBLICA || process.env.RENDER_EXTERNAL_URL || `http://localhost:${porta}`)
 
-// Modo de testes: usa um banco separado e um simulador local de Google/Outlook.
-// Nunca é ativado em produção nem com o banco de dados real.
-const caminhoBancoReal = path.join(path.resolve(__dirname, '../../db'), 'dailymind.db')
+// Modo de testes: usa um banco separado e um simulador local das redes sociais.
+// Nunca é ativado em produção e só aceita um PostgreSQL deste computador (nunca o Supabase).
 const modoTeste = process.env.DAILYMIND_MODO_TESTE === '1' && ambiente !== 'production'
-if (modoTeste && (!process.env.DAILYMIND_DB_PATH || path.resolve(dbPath) === caminhoBancoReal)) {
-  throw new Error('O modo de testes exige um banco separado (DAILYMIND_DB_PATH) e nunca usa o banco real.')
+if (modoTeste && !bancoLocal) {
+  throw new Error('O modo de testes só usa um PostgreSQL local, nunca o banco real.')
 }
 
 // Envio de e-mail (código de verificação do cadastro). Sem SMTP_HOST, fora de
@@ -72,7 +87,7 @@ const smtp = Object.freeze({
   remetente: (process.env.EMAIL_REMETENTE || process.env.SMTP_USUARIO || 'DailyMind <nao-responda@dailymind.local>').trim()
 })
 
-// Recursos que ficam desligados até a migração do banco para o PostgreSQL.
+// Recursos que ficam desligados por enquanto (até configurar as chaves dos provedores e o SMTP).
 // O código continua no projeto; para religar, defina a variável como "1" (ou "true").
 const ligado = (nome) => ['true', '1'].includes(String(process.env[nome] || '').trim().toLowerCase())
 const recursos = Object.freeze({
@@ -111,7 +126,9 @@ module.exports = Object.freeze({
   chaveSessao,
   adminEmail: (process.env.ADMIN_EMAIL || 'administrador@dailymind.com.br').trim().toLowerCase(),
   adminSenha: process.env.ADMIN_PASSWORD || '',
-  caminhoBanco: dbPath,
+  databaseUrl,
+  bancoLocal,
+  fusoHorario,
   frontendOrigin: frontendOrigin,
   origensPermitidas,
   urlPublica,

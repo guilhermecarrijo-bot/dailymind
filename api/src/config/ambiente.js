@@ -48,7 +48,16 @@ try {
 }
 const bancoLocal = ['localhost', '127.0.0.1', '::1'].includes(hostBanco)
 
-const normalizarOrigem = origem => (origem || '').trim().replace(/\/+$/, '')
+// Uma origem é só "protocolo://host[:porta]": um caminho no fim (ex.: ".../dailymind/")
+// ou letras maiúsculas no endereço configurado não podem impedir a comparação.
+const normalizarOrigem = origem => {
+  const texto = (origem || '').trim().replace(/\/+$/, '')
+  try {
+    return new URL(texto).origin
+  } catch (_) {
+    return texto
+  }
+}
 
 const origensPermitidasConfiguradas = (process.env.ORIGEM_PERMITIDA || 'http://localhost:8000,http://127.0.0.1:8000')
   .split(',')

@@ -4,6 +4,8 @@ const { dataLocal } = require('../utilitarios/data')
 const FORMATO_DATA = /^\d{4}-\d{2}-\d{2}$/
 const DIA_MS = 24 * 60 * 60 * 1000
 const MAXIMO_DIAS_PERIODO = 366
+// Tabelas com registros de cada pessoa (nomes fixos, nunca vindos da requisição).
+const TABELAS_DA_PESSOA = ['humor', 'sono', 'energia', 'lembretes', 'tarefas', 'metas', 'sessoes', 'acessos']
 
 // O painel analisa apenas as contas comuns; a conta administradora fica de fora.
 const USUARIOS_COMUNS = "SELECT id FROM usuarios WHERE COALESCE(role, 'user') <> 'admin'"
@@ -226,7 +228,14 @@ async function excluirUsuario(req, res) {
   const usuario = await buscarUsuarioGerenciavel(req, res)
   if (!usuario) return undefined
 
-  await banco.executar('DELETE FROM usuarios WHERE id = $1', [usuario.id])
+  // Apaga os registros da pessoa antes da conta: assim a exclusão funciona mesmo se o
+  // banco tiver tabelas antigas cujas chaves estrangeiras não apagam em cascata.
+  await banco.transacao(async (tx) => {
+    for (const tabela of TABELAS_DA_PESSOA) {
+      await tx.executar(`DELETE FROM ${tabela} WHERE usuario_id = $1`, [usuario.id])
+    }
+    await tx.executar('DELETE FROM usuarios WHERE id = $1', [usuario.id])
+  })
   return res.json({ sucesso: true, mensagem: 'Usuário removido com sucesso.' })
 }
 

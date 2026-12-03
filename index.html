@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="0; url=https://dailymind.onrender.com">
+  <meta http-equiv="refresh" content="0; url=https://dailymind-heyf.onrender.com">
   <title>DailyMind - Cuide da sua mente</title>
   <link rel="icon" href="frontend/icons/icon.svg" type="image/svg+xml">
   <style>
@@ -84,7 +84,7 @@
     <img class="logo" src="frontend/img/logo-dailymind.png" alt="Daily Mind" width="960" height="241">
     <h1 class="sr-only">DailyMind</h1>
     <p id="texto-redirecionamento">Redirecionando para o aplicativo...</p>
-    <a id="link-abir" href="https://dailymind.onrender.com">Abrir DailyMind</a>
+    <a id="link-abir" href="https://dailymind-heyf.onrender.com">Abrir DailyMind</a>
   </main>
   <script>
     const textos = {
@@ -104,7 +104,7 @@
       const navegador = (navigator.language || '').toLowerCase()
       idioma = navegador.startsWith('es') ? 'es' : navegador.startsWith('en') ? 'en' : 'pt-BR'
     }
-    const destino = new URL('https://dailymind.onrender.com')
+    const destino = new URL('https://dailymind-heyf.onrender.com')
     destino.searchParams.set('lang', idioma)
     const texto = textos[idioma]
     document.documentElement.lang = idioma

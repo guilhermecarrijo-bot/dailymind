@@ -27,7 +27,11 @@ const corsDoApp = cors({
       } catch (_) { permitida = false }
     }
 
-    callback(permitida ? null : new Error('Origem não permitida pelo CORS'), permitida)
+    if (permitida) return callback(null, true)
+    // Recusa com 403 (e não "Erro interno do servidor"), sem encher o log de erros.
+    const erro = new Error('Origem não permitida pelo CORS')
+    erro.origemRecusada = true
+    return callback(erro, false)
   },
   credentials: true
 })
@@ -59,6 +63,16 @@ app.get('*', (req, res, next) => {
 
 app.use((erro, req, res, next) => {
   if (res.headersSent) return next(erro)
+  if (erro.origemRecusada) {
+    return res.status(403).json({ sucesso: false, mensagem: 'Origem não permitida.' })
+  }
+  // Corpo da requisição com JSON malformado ou grande demais: é erro de quem enviou.
+  if (erro.type === 'entity.parse.failed') {
+    return res.status(400).json({ sucesso: false, mensagem: 'Dados enviados em formato inválido.' })
+  }
+  if (erro.type === 'entity.too.large') {
+    return res.status(413).json({ sucesso: false, mensagem: 'Os dados enviados são grandes demais.' })
+  }
   console.error(erro)
   res.status(500).json({ sucesso: false, mensagem: 'Erro interno do servidor.' })
 })

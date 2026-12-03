@@ -274,7 +274,7 @@ O arquivo `index.html` na raiz redireciona para o aplicativo publicado no Render
 1. No GitHub, acesse **Settings > Pages**.
 2. Em **Build and deployment**, escolha **Deploy from a branch**.
 3. Selecione a branch `main` e a pasta `/ (root)` e salve.
-4. Se a URL do serviço no Render for diferente de `https://dailymind.onrender.com`, atualize o endereço no `index.html`.
+4. O `index.html` aponta para `https://dailymind-heyf.onrender.com`. Se a URL do serviço no Render mudar, atualize o endereço nele.
 
 ---
 
